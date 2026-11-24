@@ -83,13 +83,13 @@ function preload() {
 
 // SETUP
 async function setup() {
-  // l'altezza vera del canvas e la classe "mobile" del body si impostano in windowResized
+
   createCanvas(windowWidth, windowHeight);
   windowResized();
 
   textFont("futura-pt, sans-serif");
 
-  // p5.js 2.x: il CSV si carica qui
+  
   if (dati === undefined) {
     dati = await loadTable(percorsoDati, ",", "header");
   }
@@ -156,7 +156,7 @@ async function setup() {
     }
   }
 
-  // colori dei gruppi: rosso il principale, chiaro se presente, spento se assente
+  // colori dei gruppi
   for (let i = 0; i < categorieCause.length; i++) {
     let colore = coloreSpento;
 
@@ -179,7 +179,7 @@ async function setup() {
   livello = constrain(livello, 0, 5);
   etichettaLivello = dati.getString(numRiga, colonnaEtichetta);
 
-  // descrizione: righe spezzate una volta sola e disegnate su una tela nascosta
+  
   textSize(11);
 
   let righe = spezzaTesto(dati.getString(numRiga, colonnaTesto).replace(/\s+/g, " "), larghTesto);
@@ -201,7 +201,7 @@ async function setup() {
   iframeMappa.attribute("src", linkMappa);
   iframeMappa.attribute("title", "Mappa di " + nome);
 
-  // fotografia (stile in style.css)
+  
   let urlImmagine = dati.getString(numRiga, colonnaImmagine);
 
   if (urlImmagine !== "") {
@@ -216,7 +216,7 @@ async function setup() {
   pronto = true;
   aggiornaImpaginazione();
 
-  // frecce: link allo stesso indirizzo con l'ID del sito precedente e successivo (stile in style.css)
+  // frecce
   if (righePericolo.length > 1) {
     let n = righePericolo.length;
     let precedente = righePericolo[(indiceSito + n - 1) % n];
@@ -228,7 +228,6 @@ async function setup() {
 }
 
 
-// SUDDIVISIONE DEL TESTO IN RIGHE
 function spezzaTesto(testo, larghezza) {
   let parole = testo.split(" ");
   let righe = [];
@@ -370,7 +369,7 @@ function disegnaTimeline() {
 }
 
 
-// TITOLO E INFORMAZIONI
+//  INFORMAZIONI
 function disegnaTitolo() {
   // indicatore paese
   fill(coloreTesto);
