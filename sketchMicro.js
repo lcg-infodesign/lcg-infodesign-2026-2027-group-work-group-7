@@ -1,9 +1,6 @@
 
 let percorsoDati = "assets/dataset.csv";
 
-// pagina della visualizzazione meso a cui riporta il pulsante "Back" (da cambiare con l'indirizzo giusto)
-let paginaMeso = "meso.html";
-
 // colonne del dataset
 let colonnaNome = "Name";
 let colonnaImmagine = "Image";
@@ -20,7 +17,7 @@ let colonnaPunto = "Geo_Point_2D";
 let colonnaArea = "Geographic_Area";
 let colonnaEttari = "Area_Hectares";
 
-// misure del progetto (desktop): larghezza della scheda, altezza, margine ai lati
+// misure del progetto (desktop): larghezza della scheda, altezza, margine per le frecce
 let larghDesign = 1280;
 
 // altezza della scheda desktop: almeno "altMinima", poi si allunga fino a riempire la finestra
@@ -152,8 +149,15 @@ async function setup() {
     };
   }
 
-  // pulsante per tornare alla visualizzazione meso (stile in style.css)
-  createA(paginaMeso, "‹ Back").class("indietro");
+  // frecce: link allo stesso indirizzo con l'ID del sito precedente e successivo (stile in style.css)
+  if (righePericolo.length > 1) {
+    let n = righePericolo.length;
+    let precedente = righePericolo[(indiceSito + n - 1) % n];
+    let successivo = righePericolo[(indiceSito + 1) % n];
+
+    createA("?id=" + dati.getString(precedente, "ID"), "‹").class("freccia sinistra");
+    createA("?id=" + dati.getString(successivo, "ID"), "›").class("freccia destra");
+  }
 
   pronto = true;
   windowResized();
