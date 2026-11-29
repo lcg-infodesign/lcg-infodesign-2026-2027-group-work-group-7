@@ -1,6 +1,9 @@
 
 let percorsoDati = "assets/dataset.csv";
 
+// pagina della visualizzazione meso a cui riporta il pulsante "Back"
+let paginaMeso = "meso.html";
+
 // colonne del dataset
 let colonnaNome = "Name";
 let colonnaImmagine = "Image";
@@ -158,6 +161,9 @@ async function setup() {
     createA("?id=" + dati.getString(precedente, "ID"), "‹").class("freccia sinistra");
     createA("?id=" + dati.getString(successivo, "ID"), "›").class("freccia destra");
   }
+
+  // pulsante per tornare alla visualizzazione meso (stile in style.css)
+  createA(paginaMeso, "‹ Back").class("indietro");
 
   pronto = true;
   windowResized();
