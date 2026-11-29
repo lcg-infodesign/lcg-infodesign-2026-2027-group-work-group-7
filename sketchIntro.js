@@ -1,6 +1,5 @@
-// ============================================================================
+
 // 1. VARIABILI GLOBALI
-// ============================================================================
 let coloreSfondo = "#0B2545";
 let coloreTempioChiaro = "#3b587b";
 let coloreTesto = "#FDF0D6";
@@ -37,9 +36,8 @@ let btnSkip   = { x: 0, y: 0, w: 145, h: 36, hover: false };
 let btnScopri = { x: 0, y: 0, w: 230, h: 48, hover: false, attivo: false };
 
 
-// ============================================================================
+
 // 2. SETUP: CARICA FONT E DATASET
-// ============================================================================
 async function setup() {
   createCanvas(windowWidth, windowHeight);
 
@@ -68,9 +66,8 @@ function windowResized() {
 }
 
 
-// ============================================================================
+
 // 3. DRAW: REGIA DELLE 8 TAPPE ALLO SCROLL
-// ============================================================================
 function draw() {
   background(coloreSfondo);
 
@@ -130,9 +127,8 @@ function calcolaStatoTappa(centro) {
 }
 
 
-// ============================================================================
+
 // 4. SFONDO PULITO CON INGRESSO PROGRESSIVO DEL ROSSO
-// ============================================================================
 function disegnaAtmosfera(intensitaRosso) {
   if (intensitaRosso <= 0.01) return;
 
@@ -148,9 +144,8 @@ function disegnaAtmosfera(intensitaRosso) {
 }
 
 
-// ============================================================================
+
 // 5. TAPPA 0: TEMPIO GRANDE SOTTO + SOLO "COLONNE PORTANTI" AL CENTRO
-// ============================================================================
 function disegnaHeroTempio(alpha) {
   push();
     let scala = map(scrollAttuale, 0, 0.5, 1.0, 1.05, true);
@@ -174,14 +169,14 @@ function disegnaHeroTempio(alpha) {
     fill(cTitolo);
     textAlign(CENTER, CENTER);
     textSize(min(68, width * 0.068));
-    text("COLONNE PORTANTI", width / 2, height / 2);
+    text("FRAGILE PILLARS", width / 2, height / 2);
 
     // Invito discreto allo scroll
     let cHint = color('#94A3B8');
     cHint.setAlpha(alpha * 0.75);
     fill(cHint);
     textSize(11);
-    text("SCORRI PER INIZIARE  ↓", width / 2, height - 36);
+    text("SCROLL  ↓", width / 2, height - 36);
   pop();
 }
 
@@ -268,22 +263,21 @@ function disegnaArchitetturaTempio(xInizio, yInizio, larghezza, altezza, alpha) 
 }
 
 
-// ============================================================================
+
 // 6. TAPPE TESTUALI DIVISE PER SINGOLE FRASI (SENZA TITOLI SOPRA)
-// ============================================================================
 function disegnaFrase1Unesco(prog, alpha) {
   let righe = [
-    "La Lista del Patrimonio Mondiale UNESCO custodisce",
-    "i luoghi di eccezionale valore universale per l'umanità:",
-    "monumenti millenari, città storiche e riserve naturali."
+    "The UNESCO World Heritage List safeguards",
+  "places of outstanding universal value to humanity:",
+  "ancient monuments, historic cities, and natural reserves."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
 
 function disegnaFrase2Unesco(prog, alpha) {
   let righe = [
-    "Oggi conta " + totaleSiti + " siti riconosciuti in tutto il mondo,",
-    "divisi tra patrimonio culturale, naturale e misto."
+   "Today it includes " + totaleSiti + " recognized sites worldwide,",
+  "divided across cultural, natural, and mixed heritage."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
@@ -291,25 +285,24 @@ function disegnaFrase2Unesco(prog, alpha) {
 function disegnaFrase1Pericolo(prog, alpha) {
   let perc = ((totPericolo / (totaleSiti || 1)) * 100).toFixed(2);
   let righe = [
-    "In termini percentuali i siti in pericolo sono pochi:",
-    "appena il " + perc + "% dell'intero patrimonio mondiale."
+    "In percentage terms, sites in danger are few:",
+  "just " + perc + "% of the entire World Heritage."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
 
 function disegnaFrase2Pericolo(prog, alpha) {
   let righe = [
-    "Eppure è fondamentale portare luce su questo numero,",
-    "perché ogni singola unità rappresenta una parte",
-    "inestimabile della nostra storia che non possiamo perdere."
+    "Yet it is vital to shed light on this number,",
+  "because every single unit represents an",
+  "irreplaceable part of our history we cannot afford to lose."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
 
 
-// ============================================================================
+
 // 7. TAPPA 3: GRAFICO 1 (SITI TOTALI DIVISI PER CATEGORIA)
-// ============================================================================
 function disegnaGraficoCategorie(prog, alpha) {
   push();
     let cx = width / 2;
@@ -361,9 +354,8 @@ function disegnaGraficoCategorie(prog, alpha) {
 }
 
 
-// ============================================================================
+
 // 8. TAPPA 6: GRAFICO PERICOLO SEMPLICE E D'IMPATTO (CERCHI PROPORZIONALI)
-// ============================================================================
 function disegnaGraficoPericolo(prog, alpha) {
   push();
     let cx = width / 2;
@@ -409,14 +401,12 @@ function disegnaGraficoPericolo(prog, alpha) {
 }
 
 
-// ============================================================================
 // 9. TAPPA 7: FRASE FINALE + PULSANTE "SCOPRI DI PIÙ" CENTRATO
-// ============================================================================
 function disegnaFinaleScopri(prog, alpha) {
   let righe = [
-    "Ogni regione del mondo custodisce equilibri e fragilità diverse:",
-    "esplora l'architettura dei dati per scoprire",
-    "dove si concentrano questi tesori."
+    "Every region of the world holds different balances and vulnerabilities:",
+  "explore the data architecture to discover",
+  "where these treasures are concentrated."
   ];
 
   // Disegna la frase finale leggermente sopra il centro
@@ -446,14 +436,13 @@ function disegnaFinaleScopri(prog, alpha) {
     fill(cTxt);
     textAlign(CENTER, CENTER);
     textSize(13);
-    text("SCOPRI DI PIÙ  →", width / 2, by + bh / 2);
+    text("EXPLORE MORE  →", width / 2, by + bh / 2);
   pop();
 }
 
 
-// ============================================================================
+
 // 10. HELPER TESTO: SPAZIATURA ESATTA TRA PAROLE E CENTRATURA PERFETTA
-// ============================================================================
 function disegnaParagrafoCentrato(righe, prog, alphaMax, yCentro) {
   push();
     let cx = width / 2;
@@ -507,9 +496,8 @@ function disegnaParagrafoCentrato(righe, prog, alphaMax, yCentro) {
 }
 
 
-// ============================================================================
+
 // 11. UI FISSA (BARRA AVANZAMENTO E SALTA INTRO)
-// ============================================================================
 function disegnaBarraProgresso() {
   push();
     let xBar = 34;
@@ -549,7 +537,7 @@ function disegnaPulsanteSkip() {
     fill(btnSkip.hover ? colCulturali : coloreTesto);
     textAlign(CENTER, CENTER);
     textSize(11);
-    text("SALTA INTRO  →", btnSkip.x + btnSkip.w / 2, btnSkip.y + btnSkip.h / 2);
+    text("SKIP INTRO  →", btnSkip.x + btnSkip.w / 2, btnSkip.y + btnSkip.h / 2);
   pop();
 }
 
@@ -558,9 +546,8 @@ function mouseOverRect(r) {
 }
 
 
-// ============================================================================
+
 // 12. INTERAZIONI: SCROLL LENTO CON ROTELLINA, TASTIERA E CLICK
-// ============================================================================
 function mouseWheel(event) {
   // Velocità ridotta per far comparire il testo più lentamente e dare tempo di leggere
   scrollTarget += event.delta * 0.00075;
