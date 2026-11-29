@@ -1,6 +1,9 @@
 
 let percorsoDati = "assets/dataset.csv";
 
+// pagina della visualizzazione meso a cui riporta il pulsante "Back" (da cambiare con l'indirizzo giusto)
+let paginaMeso = "meso.html";
+
 // colonne del dataset
 let colonnaNome = "Name";
 let colonnaImmagine = "Image";
@@ -17,12 +20,17 @@ let colonnaPunto = "Geo_Point_2D";
 let colonnaArea = "Geographic_Area";
 let colonnaEttari = "Area_Hectares";
 
-// misure del progetto (desktop): larghezza della scheda, altezza, margine per le frecce
+// misure del progetto (desktop): larghezza della scheda, altezza, margine ai lati
 let larghDesign = 1280;
-let altDesign = 715;
+
+// altezza della scheda desktop: almeno "altMinima", poi si allunga fino a riempire la finestra
+// (oltre "altMassima" smette di allungarsi e resta centrata, per non sparpagliare troppo)
+let altMinima = 679;
+let altMassima = 900;
+let altUtile = altMinima;
 let margineFrecce = 40;
 
-// in alto c'era la barra del menu (alta 36): ora è tolta e la pagina sale di questa quantità
+// layout mobile: in alto c'era la barra del menu (alta 36), ora è tolta e la pagina sale di questa quantità
 let tagliaSopra = 36;
 
 // layout mobile
@@ -144,15 +152,8 @@ async function setup() {
     };
   }
 
-  // frecce: link allo stesso indirizzo con l'ID del sito precedente e successivo (stile in style.css)
-  if (righePericolo.length > 1) {
-    let n = righePericolo.length;
-    let precedente = righePericolo[(indiceSito + n - 1) % n];
-    let successivo = righePericolo[(indiceSito + 1) % n];
-
-    createA("?id=" + dati.getString(precedente, "ID"), "‹").class("freccia sinistra");
-    createA("?id=" + dati.getString(successivo, "ID"), "›").class("freccia destra");
-  }
+  // pulsante per tornare alla visualizzazione meso (stile in style.css)
+  createA(paginaMeso, "‹ Back").class("indietro");
 
   pronto = true;
   windowResized();
@@ -287,13 +288,29 @@ function calcolaLayout() {
 
 
 function layoutDesktop() {
-  let l = { larghezza: larghDesign, altezza: altDesign, X0: 540, X1: 1239 };
+  let H = altUtile;
+  let extra = H - altMinima;   // spazio verticale in più rispetto alla scheda minima
+  let l = { larghezza: larghDesign, altezza: H, X0: 540, X1: 1239 };
 
-  l.foto = { x: 48, y: 64, w: 425, h: 288 };
-  l.mappa = { x: 48, y: 388, w: 425, h: 288 };
+  // margini sopra e sotto: crescono un poco con lo spazio in più
+  let margineSopra = 28 + extra * 0.12;
+  let margineSotto = 39 + extra * 0.12;
 
-  // riga con paese, categoria e livello: se non ci sta va a capo
-  l.intestazione = impaginaIntestazione(l.X0, l.X1, 76, 34, 20);
+  // colonna sinistra: foto e mappa si dividono l'altezza disponibile
+  let altRiquadro = (H - margineSopra - margineSotto - 36) / 2;
+
+  l.foto = { x: 48, y: margineSopra, w: 425, h: altRiquadro };
+  l.mappa = { x: 48, y: margineSopra + altRiquadro + 36, w: 425, h: altRiquadro };
+
+  // colonna destra, dal basso: timeline allineata al fondo della mappa, sopra le cause
+  let yTimeline = H - margineSotto - 25;
+  let yDivisorio1 = yTimeline - 36 - extra * 0.1;
+  let yDivisorio0 = yDivisorio1 - (187 + extra * 0.25);
+  let yTitoliCause = yDivisorio0 - 35;
+  let limiteMotivazione = yTitoliCause - 28;
+
+  // colonna destra, dall'alto: riga con paese, categoria e livello (se non ci sta va a capo)
+  l.intestazione = impaginaIntestazione(l.X0, l.X1, margineSopra + 12, 34, 20);
 
   // titolo: prima prova su due righe, poi su tre con un corpo più piccolo
   l.titolo = adattaTitolo(l.X0, l.intestazione.yFine + 24, l.X1 - l.X0, [
@@ -301,30 +318,46 @@ function layoutDesktop() {
     { da: 38, a: 30, righe: 3 }
   ]);
 
-  // motivazione: occupa lo spazio fino alle cause; se non basta il testo rimpicciolisce, poi scorre
+  // motivazione: occupa lo spazio fino alle cause; con più spazio il testo è un po' più grande,
+  // se non basta il testo rimpicciolisce, poi scorre
   let yBox = l.titolo.yFine + 30;
+  let dimMassima = 12.5 + min(extra, 150) / 100;
 
-  l.motivazione = adattaMotivazione(l.X0, yBox, l.X1 - l.X0, 365 - yBox, 12.5, 10.5);
+  l.motivazione = adattaMotivazione(l.X0, yBox, l.X1 - l.X0, limiteMotivazione - yBox, dimMassima, 10.5);
 
-  // cause: blocco fisso in basso a destra
+  // lo spazio che avanza si divide in parti uguali tra intestazione, titolo, motivazione e cause
+  let avanzo = limiteMotivazione - (l.motivazione.y + l.motivazione.h);
+
+  if (avanzo > 0) {
+    let passo = avanzo / 3;
+
+    l.titolo.y += passo;
+    l.titolo.yFine += passo;
+    l.motivazione.y += passo * 2;
+  }
+
+  // cause: centrate in verticale sull'altezza del divisorio
+  // (una riga di causa occupa circa 73 unità: dall'alto dell'icona alla fine dell'etichetta)
+  let centroCause = (yDivisorio0 + yDivisorio1) / 2;
+  let righeCause = max(1, ceil(causeSecondarie.length / 4));
+  let altBlocco = 73 + (righeCause - 1) * 97;
+  let yCause = centroCause - altBlocco / 2 + 23;
+
   l.cause = {
     sizeTitolo: 20,
     sizeIcona: 46,
     sizeEtichetta: 8.5,
     larghEtichetta: 132,
-    titoloPrimaria: { x: 560, y: 393 },
-    titoloAltre: { x: 708, y: 393 },
-    primaria: { x: 589, y: 455 },
-    divisorio: { x: 665, y0: 428, y1: 615 },
-    voci: []
+    titoloPrimaria: { x: 560, y: yTitoliCause },
+    // titolo e griglia centrati nello spazio tra il divisorio e il bordo destro
+    titoloAltre: { x: (665 + l.X1) / 2, y: yTitoliCause, allinea: CENTER },
+    primaria: { x: 589, y: centroCause - 73 / 2 + 23 },
+    divisorio: { x: 665, y0: yDivisorio0, y1: yDivisorio1 },
+    voci: grigliaCentrata(causeSecondarie.length, 4, (665 + l.X1) / 2, 142, yCause, 97)
   };
 
-  for (let i = 0; i < causeSecondarie.length; i++) {
-    l.cause.voci.push({ x: 750 + (i % 4) * 142, y: 455 + floor(i / 4) * 97 });
-  }
-
   // timeline
-  l.timeline = { x0: l.X0, x1: l.X1, y: 651, sizeAnni: 12 };
+  l.timeline = { x0: l.X0, x1: l.X1, y: yTimeline, sizeAnni: 12 };
 
   return l;
 }
@@ -358,14 +391,10 @@ function layoutTelefono() {
     larghEtichetta: colonna - 8,
     titoloPrimaria: { x: m, y: y },
     primaria: { x: m + colonna / 2, y: y + 48 },
-    titoloAltre: { x: m, y: y + 128 },
+    titoloAltre: { x: m, y: y + 128, allinea: LEFT },
     divisorio: null,
-    voci: []
+    voci: grigliaCentrata(causeSecondarie.length, 3, (l.X0 + l.X1) / 2, colonna, y + 176, 92)
   };
-
-  for (let i = 0; i < causeSecondarie.length; i++) {
-    l.cause.voci.push({ x: m + colonna * (i % 3 + 0.5), y: y + 176 + floor(i / 3) * 92 });
-  }
 
   let righeCause = max(1, ceil(causeSecondarie.length / 3));
   let yTimeline = y + 176 + (righeCause - 1) * 92 + 90;
@@ -376,6 +405,23 @@ function layoutTelefono() {
   l.altezza = l.mappa.y + l.mappa.h + 24;
 
   return l;
+}
+
+
+// GRIGLIA DELLE CAUSE: righe da "perRiga" voci, ogni riga centrata su "centroX"
+// (così anche l'ultima riga, se incompleta, resta al centro)
+function grigliaCentrata(quante, perRiga, centroX, passoX, y0, passoY) {
+  let voci = [];
+
+  for (let i = 0; i < quante; i++) {
+    let riga = floor(i / perRiga);
+    let inRiga = min(perRiga, quante - riga * perRiga);
+    let colonna = i % perRiga;
+
+    voci.push({ x: centroX + (colonna - (inRiga - 1) / 2) * passoX, y: y0 + riga * passoY });
+  }
+
+  return voci;
 }
 
 
@@ -469,19 +515,25 @@ function adattaMotivazione(x, y, larghezza, altMax, dimMax, dimMin) {
 }
 
 
-// SCALA DELLA PAGINA E POSIZIONE DI FOTO E MAPPA
-function aggiornaImpaginazione() {
+// SCALA DELLA PAGINA (va calcolata prima dell'impaginazione: l'altezza desktop dipende dalla finestra)
+function calcolaScala() {
   if (layoutMobile) {
     scala = windowWidth / larghMobile;
     offsetX = 0;
     offsetY = -tagliaSopra * scala;
   } else {
-    // scala uguale in x e y (i testi non si deformano), scheda centrata
-    scala = min(windowWidth / (larghDesign + margineFrecce * 2), windowHeight / altDesign);
+    // scala uguale in x e y (i testi non si deformano); la scheda si allunga per riempire
+    // l'altezza della finestra (fino ad altMassima) e resta centrata
+    scala = min(windowWidth / (larghDesign + margineFrecce * 2), windowHeight / altMinima);
+    altUtile = constrain(windowHeight / scala, altMinima, altMassima);
     offsetX = (windowWidth - larghDesign * scala) / 2;
-    offsetY = max(0, (windowHeight - (altDesign - tagliaSopra) * scala) / 2) - tagliaSopra * scala;
+    offsetY = (windowHeight - altUtile * scala) / 2;
   }
+}
 
+
+// POSIZIONE DI FOTO E MAPPA
+function aggiornaImpaginazione() {
   if (imgFoto !== undefined) {
     posiziona(imgFoto, L.foto);
   }
@@ -733,6 +785,7 @@ function disegnaCause() {
   fill(coloreAccento);
   text("Primary:", C.titoloPrimaria.x, C.titoloPrimaria.y);
   fill(coloreTesto);
+  textAlign(C.titoloAltre.allinea, CENTER);
   text("Main Causes of Danger:", C.titoloAltre.x, C.titoloAltre.y);
 
   // causa primaria in rosso
@@ -755,7 +808,7 @@ function disegnaCause() {
   // nessun'altra causa oltre la primaria
   if (causeSecondarie.length === 0) {
     fill(coloreSpento);
-    textAlign(LEFT, CENTER);
+    textAlign(C.titoloAltre.allinea, CENTER);
     textSize(C.sizeEtichetta * 1.4);
     text("No other causes listed", C.titoloAltre.x, C.titoloAltre.y + 40);
   }
@@ -969,6 +1022,7 @@ function windowResized() {
 
   if (!pronto) return;
 
+  calcolaScala();
   calcolaLayout();
 
   let altezza = layoutMobile ? (L.altezza - tagliaSopra) * windowWidth / larghMobile : windowHeight;

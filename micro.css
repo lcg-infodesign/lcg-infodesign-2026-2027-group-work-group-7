@@ -1,5 +1,4 @@
-
-/* colori degli elementi HTML (frecce e sfondo della pagina) */
+/* COLORI */
 :root {
   --sfondo-pagina: rgb(18, 18, 18);
   --freccia-sfondo: rgba(31, 38, 66, 0.9);
@@ -7,7 +6,8 @@
   --freccia-bordo: rgb(110, 118, 150);
 }
 
-/* pagina: nessun margine, niente scorrimento laterale, sfondo scuro dietro il canvas */
+
+/* PAGINA */
 body {
   margin: 0;
   padding: 0;
@@ -16,13 +16,11 @@ body {
   background: var(--sfondo-pagina);
 }
 
-/* layout mobile: detailSketch.js aggiunge la classe "mobile" al body
-   quando la finestra è più stretta di sogliaMobile; la pagina si scorre in verticale */
+/* su mobile la scheda è più alta dello schermo e si scorre */
 body.mobile {
   overflow-y: auto;
 }
 
-/* canvas: nell'angolo in alto a sinistra, senza spazio vuoto sotto */
 canvas {
   display: block;
   position: absolute;
@@ -30,17 +28,16 @@ canvas {
   left: 0;
 }
 
-/* inframe della mappa: senza bordo */
 iframe {
   border: 0;
 }
 
-/* foto del sito: riempie il riquadro e si ritaglia senza deformarsi */
 img {
   object-fit: cover;
 }
 
-/* frecce per cambiare sito: fisse nella finestra, a metà altezza */
+
+/* FRECCE PER PASSARE AL SITO PRECEDENTE / SUCCESSIVO */
 .freccia {
   position: fixed;
   top: 50vh;
@@ -69,4 +66,56 @@ img {
 
 .freccia.destra {
   right: 1vw;
+}
+
+
+/* FOTO E MAPPA (posizione e misura le decide sketch.js) */
+.foto {
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* mappa in bianco e nero, così il cerchio rosso risalta */
+.mappa {
+  border: 0;
+  border-radius: 8px;
+  filter: grayscale(1);
+}
+
+/* cerchio dell'area e segnaposto sopra la mappa: non blocca il trascinamento */
+.mappa-sovrapposta {
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.mappa-sovrapposta svg {
+  display: block;
+}
+
+
+/* PULSANTE PER TORNARE ALLA MESO (usato da sketch2.js) */
+.indietro {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: clamp(36px, 5vh, 48px);
+  padding: 0 16px;
+  background: var(--freccia-sfondo);
+  color: var(--freccia-testo);
+  border: 1px solid var(--freccia-bordo);
+  border-radius: 8px;
+  font-family: futura-pt, system-ui, sans-serif;
+  font-size: clamp(15px, 1.3vw, 20px);
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.indietro:hover {
+  border-color: var(--freccia-testo);
 }
