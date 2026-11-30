@@ -37,7 +37,7 @@ let sogliaMobile = 700;
 let larghMobile = 390;
 
 // colori
-let coloreSfondo = [12, 34, 70];       // pannello blu
+let coloreSfondo = '#101524';       // pannello blu
 let coloreRiquadro = [30, 52, 92];     // riquadri di foto e mappa finché non si caricano
 let coloreTesto = [245, 242, 236];
 let coloreAccento = [232, 84, 72];     // pericolo, causa primaria, timeline dopo l'iscrizione

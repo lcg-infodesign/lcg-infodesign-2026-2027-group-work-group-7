@@ -9,29 +9,34 @@
       let larghezzaTempio;
       let altezzaTempio;
       let larghezzaMaxTempio = 1000; // dimensione massima su schermi grandi
-      let altezzaMaxTempio = 680;
+      let altezzaMaxTempio = 720;
 
     // Colori palette Tempio
-      let coloreSfondo = "#0B2545";
-      let coloreTempioChiaro = "#3b587b";
-      let coloreTempioScuro = "rgb(20, 31, 43)";
+      let coloreSfondo = "#101524";
+      let coloreTempioChiaro = "#324e70";
+      let coloreTempioScuro = "#101524";
     
     //Variabili dati
-      let fontFutura;
+      let fontFuturaBold;
+      let fontFuturaMedium;
+      let fontFuturaDemi;
+      let fontFuturaBook;
+      let fontFuturaLight;
+      let fontUrbanic;
       let datiSitoUnesco;
 
-      let datiMacro = [
-        { code: 'EUR', label: 'EUROPE', culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
-        { code: 'NA',  label: 'NORTH AMERICA', culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
-        { code: 'APA', label: 'ASIA AND PACIFIC', culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
-        { code: 'LAC', label: 'LATIN AMERICA', culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
-        { code: 'AFR', label: 'AFRICA', culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
-        { code: 'ARB', label: 'ARAB STATES', culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
-      ];
 
-      // variabili per interazione colonne
+    // variabili per interazione colonne
       let areaHover = -1;
       let tooltipInfo = null;
+
+    let datiMacro = [
+        { code: 'EUR', label: 'EUROPE',           culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
+        { code: 'AMR', label: 'AMERICAS',         culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
+        { code: 'APA', label: 'ASIA AND PACIFIC', culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
+        { code: 'AFR', label: 'AFRICA',           culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
+        { code: 'ARB', label: 'ARAB STATES',      culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
+      ];
 
 // AGGIORNAMENTO SPAZI
 function aggiornaCentraggioTempio() {
@@ -58,8 +63,14 @@ function aggiornaCentraggioTempio() {
   aggiornaCentraggioTempio();
   datiSitoUnesco = await loadTable ('assets/dataset.csv', ',', 'header');
  
-  fontFutura = await loadFont ('assets/Futura Bold.otf');
-  textFont(fontFutura);
+  // Caricamento FONT:
+  fontFuturaBold = await loadFont ('assets/FuturaBold.otf');
+  fontFuturaMedium = await loadFont ('assets/FuturaMediumC.otf');
+  fontFuturaBook = await loadFont ('assets/FuturaBookC.otf');
+  fontFuturaDemi = await loadFont ('assets/FuturaDemiC.otf');
+  fontFuturaLight = await loadFont ('assets/FuturaLightC.otf');
+  fontUrbanic = await loadFont ('assets/Urbanic.otf');
+  
 
   for (let r = 0; r < datiSitoUnesco.getRowCount(); r++) {
     let codiceArea = datiSitoUnesco.getString(r, 'Region_Code');
@@ -94,16 +105,22 @@ function windowResized() {
 // RIASSUNTO FUNZIONI CHE DISEGNAMO
 function draw () {
   background (coloreSfondo);
+
+  areaHover = -1;
+  tooltipInfo = null;
   
   // Variabili del Tempio
     let altezzaFrontone = altezzaTempio * 0.25;
-    let spessoreBase = max(16, altezzaTempio * 0.03);
+    let spessoreBase = max(15, altezzaFrontone * 0.190);
     let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);     
     let altezzaColonne = altezzaTempio - altezzaFrontone - spessoreBase - distanzaFrontoneColonne;
     
     let yInizioColonne = yInizioTempio + altezzaFrontone + distanzaFrontoneColonne;
     let yInizioBase = yInizioColonne + altezzaColonne;
     let yFineBase = yInizioBase + spessoreBase;
+
+  // Testi
+  disegnaTesti();
 
   // Triangolo in alto
   disegnaFrontone (
@@ -136,6 +153,36 @@ function draw () {
   }
   
 }
+
+// TESTI DI IMPAGINAZIONE 
+function disegnaTesti() {
+  push();
+    noStroke();
+    textAlign(LEFT, TOP);
+
+    let xTitolo = 50;
+    let yTitolo = 50;
+
+    // Soprattitolo in maiuscolo spaziato
+    textFont(fontFuturaDemi);
+    fill(168, 182, 200);
+    textSize(14);
+    text('UNESCO WORLD HERITAGE'.toUpperCase(), xTitolo, yTitolo);
+
+    // Titolo principale
+    textFont(fontUrbanic);
+    fill('white');
+    textSize(60);
+    text('VULNERABLE LEGACY'.toUpperCase(), xTitolo, yTitolo + 15);
+
+    // Sottotitolo che chiarisce la rarità e l'importanza dei siti in pericolo
+    textFont(fontFuturaBook);
+    fill(178, 190, 206);
+    textSize(14);
+    text('Few irreplaceable sites in danger across global regions', xTitolo, yTitolo + 70);
+  pop();
+}
+
 // 1. DISEGNA FRONTONE
 function disegnaFrontone (xInizioTempio, yInizioTempio,larghezzaTempio, altezzaFrontone) {
   push ();
@@ -213,8 +260,8 @@ function disegnaColonne ( xInizioTempio, yInizioColonne, larghezzaTempio, altezz
   noStroke ();
 
     let numeroColonne = datiMacro.length;
-    let larghezzaColonna = larghezzaTempio * (160 / 1300);
-    let margineLato = larghezzaTempio * (20 / 1300);
+    let larghezzaColonna = larghezzaTempio * (175 / 1300);
+    let margineLato = larghezzaTempio * (35 / 1300);
 
     // spazio tra una colonna e un'altra, sulla base della grandezza totale del Tempio
     // max => prende il numero più grande di quelli presenti.
@@ -222,7 +269,10 @@ function disegnaColonne ( xInizioTempio, yInizioColonne, larghezzaTempio, altezz
     let spazioTotaleColonne = numeroColonne * larghezzaColonna;
 
     let spazioResiduoTotale = max(0, larghezzaUtileColonne - spazioTotaleColonne); // Imporre 0 impedisce che lo spazio tra le colonne sia negativo (così non si sovrappongono).
-    let distanzaTraColonne = spazioResiduoTotale / (numeroColonne - 1);
+    let distanzaTraColonne = 0;
+    if (numeroColonne > 1) {
+    distanzaTraColonne = spazioResiduoTotale / (numeroColonne - 1);
+    }
 
     areaHover=-1;
     tooltipInfo=null;
@@ -269,7 +319,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
     let colTempioAlpha = color(coloreTempioChiaro);
     colTempioAlpha.setAlpha(alphaColonna);
 
-    let colTestoAlpha = color('#FDF0D6');
+    let colTestoAlpha = color('#ffffff');
     colTestoAlpha.setAlpha(alphaColonna);
 
   // Altezza totale disponibile fino alla base del tempio (o altezzaColonne)
@@ -391,9 +441,9 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
         
 
         let serie = [
-          { nome: 'Siti Culturali', val: datiArea.culturali, pericolo: datiArea.culturaliPericolo, col: '#EBBF44' },
-          { nome: 'Siti Naturali', val: datiArea.naturali,  pericolo: datiArea.naturaliPericolo,  col: '#B8DD62' },
-          { nome: 'Siti Misti', val: datiArea.misti,     pericolo: datiArea.mistiPericolo,     col: '#65DAE3' }
+          { nome: 'Cultural sites', val: datiArea.culturali, pericolo: datiArea.culturaliPericolo, col: '#EBBF44' },
+          { nome: 'Natural sites', val: datiArea.naturali,  pericolo: datiArea.naturaliPericolo,  col: '#B8DD62' },
+          { nome: 'Mixed sites', val: datiArea.misti,     pericolo: datiArea.mistiPericolo,     col: '#65DAE3' }
         ];
 
         // Spazi centrali tra le linee: indici 1, 2 e 3 (su 5 spazi totali tra 6 linee)
@@ -408,72 +458,78 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
           let hBarra = map(serie[b].val, 0, valoreMax, 0, altezzaMaxBarre);
           hBarra = constrain(hBarra, 4, altezzaMaxBarre);
 
-          let hPericolo = 0;
+          let hRosso = 0;
           if (serie[b].pericolo > 0) {
-            hPericolo = map(serie[b].pericolo, 0, valoreMax, 0, altezzaMaxBarre);
-            hPericolo = constrain(hPericolo, 3, altezzaMaxBarre);
+            hRosso = map(serie[b].pericolo, 0, valoreMax, 0, altezzaMaxBarre);
+            hRosso = constrain(hRosso, 3, hBarra);
           }
 
           let indiceSpazio = indiciSpaziCentrali[b];
           let xBarra = xInizioFusto + indiceSpazio * spazioTraLinee + 1.5;
           let yBaseBarra = yFineFusto + 4 - hBarra;
 
-          let yCimaTotale = (hPericolo > 0) ? (yBaseBarra - hPericolo) : yBaseBarra;
-        let yFondoTotale = yFineFusto + 4;
+          // La barra totale va sempre da yBaseBarra a yFondoTotale
+          let yCimaTotale = yBaseBarra;
+          let yFondoTotale = yFineFusto + 4;
 
-        // >>> Controlla se il mouse è sopra questa specifica barra
-        let barraSottoMouse = (
-          localMouseX >= xBarra &&
-          localMouseX <= xBarra + larghezzaBarra &&
-          localMouseY >= yCimaTotale &&
-          localMouseY <= yFondoTotale
-        );
+          let barraSottoMouse = false;
+          if (
+            localMouseX >= xBarra &&
+            localMouseX <= xBarra + larghezzaBarra &&
+            localMouseY >= yCimaTotale &&
+            localMouseY <= yFondoTotale
+          ) {
+            barraSottoMouse = true;
+          }
 
-        if (barraSottoMouse) {
+          let totaleArea = datiArea.culturali + datiArea.naturali + datiArea.misti;
+
+          if (barraSottoMouse) {
           tooltipInfo = {
             area: datiArea.label,
             categoria: serie[b].nome,
+            labelPericolo: serie[b].nome + ' in pericolo',
             totale: serie[b].val,
             pericolo: serie[b].pericolo,
+            totaleArea: totaleArea,
             colore: serie[b].col,
             x: mouseX,
             y: mouseY
           };
         }
 
-        // >>> Applica l'opacità della colonna ai colori delle barre
-        let cCat = color(serie[b].col);
-        cCat.setAlpha(alphaColonna);
+          let cCat = color(serie[b].col);
+          cCat.setAlpha(alphaColonna);
 
-        let cPer = color(colorePericolo);
-        cPer.setAlpha(alphaColonna);
+          let cPer = color(colorePericolo);
+          cPer.setAlpha(alphaColonna);
 
-          if (hPericolo > 0) {
-            // Parte inferiore/principale della categoria (spigoli retti in alto dove appoggia il rosso)
-            fill(cCat);
-            rect(xBarra, yBaseBarra, larghezzaBarra, hBarra, 0, 0, 0, 0);
+          let rCimaFisso = 2;
 
-            // Segmento rosso in pericolo sopra la barra (arrotondato solo in alto)
-            let yRosso = yBaseBarra - hPericolo;
-            let raggioRosso = min(larghezzaBarra / 3, hPericolo / 2);
+          if (hRosso > 0) {
+            let hSottoRosso = max(0, hBarra - hRosso);
 
+            // Quota inferiore della categoria (sotto la zona rossa, senza sbordare in alto)
+            if (hSottoRosso > 0) {
+              fill(cCat);
+              rect(xBarra, yBaseBarra + hRosso, larghezzaBarra, hSottoRosso, 0, 0, 0, 0);
+            }
+
+            // Quota in pericolo all'interno della cima della barra, con stondamento fisso
             fill(cPer);
-            rect(xBarra, yRosso, larghezzaBarra, hPericolo, raggioRosso, raggioRosso, 0, 0);
+            rect(xBarra, yBaseBarra, larghezzaBarra, hRosso, rCimaFisso, rCimaFisso, 0, 0);
           } else {
-            // Nessun sito in pericolo: barra arrotondata solo in alto
-            let raggioBase = min(larghezzaBarra / 2, hBarra / 2);
             fill(cCat);
-            rect(xBarra, yBaseBarra, larghezzaBarra, hBarra, raggioBase, raggioBase, 0, 0);
+            rect(xBarra, yBaseBarra, larghezzaBarra, hBarra, rCimaFisso, rCimaFisso, 0, 0);
           }
 
           if (barraSottoMouse) {
-          noFill();
-          stroke('#FDF0D6');
-          strokeWeight(1.5);
-          let raggioBordo = min(larghezzaBarra / 2, (yFondoTotale - yCimaTotale) / 2);
-          rect(xBarra, yCimaTotale, larghezzaBarra, yFondoTotale - yCimaTotale, raggioBordo, raggioBordo, 0, 0);
-          noStroke();
-        }
+            noFill();
+            stroke('#FDF0D6');
+            strokeWeight(1.5);
+            rect(xBarra, yCimaTotale, larghezzaBarra, yFondoTotale - yCimaTotale, rCimaFisso, rCimaFisso, 0, 0);
+            noStroke();
+          }
         }
       pop();
 
@@ -513,13 +569,12 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
   pop ();
 
   push();
-      textFont(fontFutura);
-      fill(colTestoAlpha);
+      textFont(fontFuturaDemi);
+      fill('white');
       textAlign(CENTER, CENTER);
-      textSize(max(9, larghezzaColonna * 0.075));
+      textSize(max(12, larghezzaColonna * 0.075));
       text(datiArea.label, 0, altezzaTotale + spessoreBase / 2);
   pop();
-pop();
 }
 
 
@@ -528,7 +583,6 @@ function disegnaBase (xInizioTempio, yInizioBase,larghezzaTempio, spessoreBase) 
   push ();
     noStroke ();
     fill (coloreTempioChiaro);
-    let spessoreFascia = 25;
     // FASCIA ORIZZONTALE
       rect(xInizioTempio, yInizioBase, larghezzaTempio, spessoreBase);
   pop();
@@ -536,48 +590,94 @@ function disegnaBase (xInizioTempio, yInizioBase,larghezzaTempio, spessoreBase) 
 
 function disegnaTooltip(info) {
   push();
-    textFont(fontFutura);
+    let nonInPericolo = max(0, info.totale - info.pericolo);
 
-    let boxW = 195;
-    let boxH = 82;
-    let offset = 14;
+    let boxW = 276;
+    let boxH = 162;
+    let offset = 16;
 
-    // Posiziona il riquadro a destra del mouse (o a sinistra se si esce dallo schermo)
     let boxX = info.x + offset;
     let boxY = info.y - boxH / 2;
 
-    if (boxX + boxW > width - 15) {
+    if (boxX + boxW > width - 16) {
       boxX = info.x - boxW - offset;
     }
-    boxY = constrain(boxY, 15, height - boxH - 15);
+    boxY = constrain(boxY, 16, height - boxH - 16);
 
-    // Sfondo riquadro
-    fill(coloreTempioScuro);
-    stroke('#FDF0D6');
+    // 1. Pannello scuro semitrasparente + bordo sottile
+    let bgCol = color(10, 15, 22);
+    bgCol.setAlpha(232);
+
+    let borderCol = color('#FDF0D6');
+    borderCol.setAlpha(72);
+
+    let dividerCol = color('#FDF0D6');
+    dividerCol.setAlpha(35);
+
+    fill(bgCol);
+    stroke(borderCol);
     strokeWeight(1);
-    rect(boxX, boxY, boxW, boxH, 8);
+    rect(boxX, boxY, boxW, boxH, 12);
 
-    // Pallino colore categoria + Titolo
+    // 2. Sezione superiore: Area e Categoria
     noStroke();
+    textAlign(LEFT, TOP);
+
+    textFont(fontFuturaBook);
+    fill(168, 182, 200);
+    textSize(9.5);
+    text('REGION & CATEGORY'.toUpperCase(), boxX + 16, boxY + 14);
+
+    // Pallino colore categoria + titolo in inglese
     fill(info.colore);
-    circle(boxX + 16, boxY + 20, 10);
+    circle(boxX + 21, boxY + 39, 8);
 
-    fill('#FDF0D6');
-    textAlign(LEFT, CENTER);
+    textFont(fontFuturaDemi);
+    fill('#FFFFFF');
+    textSize(13.5);
+    let titoloSezione = (info.area + ' · ' + info.categoria).toUpperCase();
+    text(titoloSezione, boxX + 34, boxY + 31);
+
+    // Linea divisoria sottile
+    stroke(dividerCol);
+    strokeWeight(1);
+    line(boxX + 16, boxY + 58, boxX + boxW - 16, boxY + 58);
+
+    // 3. Sezione inferiore: metrica principale in inglese
+    noStroke();
+    textFont(fontFuturaBook);
+    fill(168, 182, 200);
+    textSize(9.5);
+    text ('UNESCO HERITAGE SITES'.toUpperCase(), boxX + 16, boxY + 68);
+
+    // Valore numerico grande + "total sites"
+    textFont(fontFuturaBold);
+    fill('#FFFFFF');
+    textSize(30);
+    let strTotale = str(info.totale);
+    text(strTotale, boxX + 16, boxY + 82);
+
+    textFont(fontFuturaBook);
+    fill(178, 190, 206);
     textSize(12);
-    text(info.categoria, boxX + 28, boxY + 20);
+    text('total sites', boxX + 40 + textWidth(strTotale) + 8, boxY + 97);
 
-    // Numero totale siti della barra
+    // Riga di dettaglio in basso: in pericolo / non in pericolo
+    fill(info.colore);
+    circle(boxX + 20, boxY + 132, 6.5);
+
+    textFont(fontFuturaBook);
     textSize(11);
-    fill('#CBD5E1');
-    text('Siti totali: ' + info.totale, boxX + 14, boxY + 44);
+    fill(218, 226, 236);
+    text(nonInPericolo + ' safe', boxX + 30, boxY + 125);
 
-    // Numero siti in pericolo
-    fill(info.pericolo > 0 ? '#ff4d3d' : '#CBD5E1');
-    text('In pericolo: ' + info.pericolo, boxX + 14, boxY + 63);
+    fill('#ff5a49');
+    circle(boxX + 108, boxY + 132, 6.5);
+
+    fill(info.pericolo > 0 ? '#ff8578' : color(168, 182, 200));
+    text(info.pericolo + ' in danger', boxX + 118, boxY + 125);
   pop();
 }
-
 
 // click per andare alla meso
 function mousePressed() {
