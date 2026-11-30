@@ -9,7 +9,7 @@
       let larghezzaTempio;
       let altezzaTempio;
       let larghezzaMaxTempio = 1000; // dimensione massima su schermi grandi
-      let altezzaMaxTempio = 680;
+      let altezzaMaxTempio = 720;
 
     // Colori palette Tempio
       let coloreSfondo = "#101524";
@@ -22,7 +22,9 @@
       let fontFuturaDemi;
       let fontFuturaBook;
       let fontFuturaLight;
+      let fontUrbanic;
       let datiSitoUnesco;
+
 
     // variabili per interazione colonne
       let areaHover = -1;
@@ -67,6 +69,7 @@ function aggiornaCentraggioTempio() {
   fontFuturaBook = await loadFont ('assets/FuturaBookC.otf');
   fontFuturaDemi = await loadFont ('assets/FuturaDemiC.otf');
   fontFuturaLight = await loadFont ('assets/FuturaLightC.otf');
+  fontUrbanic = await loadFont ('assets/Urbanic.otf');
   
 
   for (let r = 0; r < datiSitoUnesco.getRowCount(); r++) {
@@ -108,13 +111,16 @@ function draw () {
   
   // Variabili del Tempio
     let altezzaFrontone = altezzaTempio * 0.25;
-    let spessoreBase = max(16, altezzaTempio * 0.03);
+    let spessoreBase = max(15, altezzaFrontone * 0.190);
     let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);     
     let altezzaColonne = altezzaTempio - altezzaFrontone - spessoreBase - distanzaFrontoneColonne;
     
     let yInizioColonne = yInizioTempio + altezzaFrontone + distanzaFrontoneColonne;
     let yInizioBase = yInizioColonne + altezzaColonne;
     let yFineBase = yInizioBase + spessoreBase;
+
+  // Testi
+  disegnaTesti();
 
   // Triangolo in alto
   disegnaFrontone (
@@ -147,6 +153,36 @@ function draw () {
   }
   
 }
+
+// TESTI DI IMPAGINAZIONE 
+function disegnaTesti() {
+  push();
+    noStroke();
+    textAlign(LEFT, TOP);
+
+    let xTitolo = 50;
+    let yTitolo = 50;
+
+    // Soprattitolo in maiuscolo spaziato
+    textFont(fontFuturaDemi);
+    fill(168, 182, 200);
+    textSize(14);
+    text('UNESCO WORLD HERITAGE'.toUpperCase(), xTitolo, yTitolo);
+
+    // Titolo principale
+    textFont(fontUrbanic);
+    fill('white');
+    textSize(60);
+    text('VULNERABLE LEGACY'.toUpperCase(), xTitolo, yTitolo + 15);
+
+    // Sottotitolo che chiarisce la rarità e l'importanza dei siti in pericolo
+    textFont(fontFuturaBook);
+    fill(178, 190, 206);
+    textSize(14);
+    text('Few irreplaceable sites in danger across global regions', xTitolo, yTitolo + 70);
+  pop();
+}
+
 // 1. DISEGNA FRONTONE
 function disegnaFrontone (xInizioTempio, yInizioTempio,larghezzaTempio, altezzaFrontone) {
   push ();
@@ -283,7 +319,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
     let colTempioAlpha = color(coloreTempioChiaro);
     colTempioAlpha.setAlpha(alphaColonna);
 
-    let colTestoAlpha = color('#FDF0D6');
+    let colTestoAlpha = color('#ffffff');
     colTestoAlpha.setAlpha(alphaColonna);
 
   // Altezza totale disponibile fino alla base del tempio (o altezzaColonne)
@@ -468,30 +504,30 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
           let cPer = color(colorePericolo);
           cPer.setAlpha(alphaColonna);
 
-          let rCima = min(3, larghezzaBarra * 0.25);
+          let rCimaFisso = 2;
 
           if (hRosso > 0) {
-            let rCimaRosso = min(rCima, hRosso / 2);
+            let hSottoRosso = max(0, hBarra - hRosso);
 
-            // Barra intera della categoria (altezza totale hBarra)
-            fill(cCat);
-            rect(xBarra, yBaseBarra, larghezzaBarra, hBarra, 0, 0, 0, 0);
+            // Quota inferiore della categoria (sotto la zona rossa, senza sbordare in alto)
+            if (hSottoRosso > 0) {
+              fill(cCat);
+              rect(xBarra, yBaseBarra + hRosso, larghezzaBarra, hSottoRosso, 0, 0, 0, 0);
+            }
 
-            // Quota in pericolo all'interno della cima della barra
+            // Quota in pericolo all'interno della cima della barra, con stondamento fisso
             fill(cPer);
-            rect(xBarra, yBaseBarra, larghezzaBarra, hRosso, rCimaRosso, rCimaRosso, 0, 0);
+            rect(xBarra, yBaseBarra, larghezzaBarra, hRosso, rCimaFisso, rCimaFisso, 0, 0);
           } else {
-            let rCimaBarra = min(rCima, hBarra / 2);
             fill(cCat);
-            rect(xBarra, yBaseBarra, larghezzaBarra, hBarra, rCimaBarra, rCimaBarra, 0, 0);
+            rect(xBarra, yBaseBarra, larghezzaBarra, hBarra, rCimaFisso, rCimaFisso, 0, 0);
           }
 
           if (barraSottoMouse) {
             noFill();
             stroke('#FDF0D6');
             strokeWeight(1.5);
-            let raggioBordo = min(rCima, (yFondoTotale - yCimaTotale) / 2);
-            rect(xBarra, yCimaTotale, larghezzaBarra, yFondoTotale - yCimaTotale, raggioBordo, raggioBordo, 0, 0);
+            rect(xBarra, yCimaTotale, larghezzaBarra, yFondoTotale - yCimaTotale, rCimaFisso, rCimaFisso, 0, 0);
             noStroke();
           }
         }
@@ -533,10 +569,10 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
   pop ();
 
   push();
-      textFont(fontFuturaBold);
-      fill(colTestoAlpha);
+      textFont(fontFuturaDemi);
+      fill('white');
       textAlign(CENTER, CENTER);
-      textSize(max(9, larghezzaColonna * 0.075));
+      textSize(max(12, larghezzaColonna * 0.075));
       text(datiArea.label, 0, altezzaTotale + spessoreBase / 2);
   pop();
 }
@@ -550,16 +586,6 @@ function disegnaBase (xInizioTempio, yInizioBase,larghezzaTempio, spessoreBase) 
     // FASCIA ORIZZONTALE
       rect(xInizioTempio, yInizioBase, larghezzaTempio, spessoreBase);
   pop();
-}
-
-// Helper per spaziare leggermente le lettere in maiuscolo (stile etichetta editoriale)
-function textSpaced(txt, x, y, spacing = 1.2) {
-  let cursorX = x;
-  for (let i = 0; i < txt.length; i++) {
-    let ch = txt.charAt(i);
-    text(ch, cursorX, y);
-    cursorX += textWidth(ch) + spacing;
-  }
 }
 
 function disegnaTooltip(info) {
@@ -600,7 +626,7 @@ function disegnaTooltip(info) {
     textFont(fontFuturaBook);
     fill(168, 182, 200);
     textSize(9.5);
-    textSpaced('REGION & CATEGORY', boxX + 16, boxY + 14, 1.4);
+    text('REGION & CATEGORY'.toUpperCase(), boxX + 16, boxY + 14);
 
     // Pallino colore categoria + titolo in inglese
     fill(info.colore);
@@ -622,7 +648,7 @@ function disegnaTooltip(info) {
     textFont(fontFuturaBook);
     fill(168, 182, 200);
     textSize(9.5);
-    textSpaced('UNESCO HERITAGE SITES', boxX + 16, boxY + 68, 1.4);
+    text ('UNESCO HERITAGE SITES'.toUpperCase(), boxX + 16, boxY + 68);
 
     // Valore numerico grande + "total sites"
     textFont(fontFuturaBold);
