@@ -1,4 +1,3 @@
-
 // 1. VARIABILI GLOBALI
 let coloreSfondo = "#0B2545";
 let coloreTempioChiaro = "#3b587b";
@@ -20,21 +19,20 @@ let totMisti = 0;
 let totPericolo = 0;
 
 // Scroll continuo su 8 tappe (0.0 -> 7.0)
-// 0 = Tempio + "COLONNE PORTANTI"
+// 0 = Tempio + "FRAGILE PILLARS"
 // 1 = Frase 1 (Patrimonio UNESCO)
 // 2 = Frase 2 (1273 siti divisi in categorie)
 // 3 = Grafico 1 (Distribuzione per categoria)
 // 4 = Entra il rosso + Frase 1 Pericolo
 // 5 = Frase 2 Pericolo
 // 6 = Grafico 2 Pericolo (Cerchi proporzionali d'impatto)
-// 7 = Frase finale + Pulsante "SCOPRI DI PIÙ"
+// 7 = Frase finale + Pulsante "EXPLORE MORE"
 let scrollTarget = 0;
 let scrollAttuale = 0;
 
 // Pulsanti interattivi
 let btnSkip   = { x: 0, y: 0, w: 145, h: 36, hover: false };
-let btnScopri = { x: 0, y: 0, w: 230, h: 48, hover: false, attivo: false };
-
+let btnScopri = { x: 0, y: 0, w: 195, h: 42, hover: false, attivo: false };
 
 
 // 2. SETUP: CARICA FONT E DATASET
@@ -66,7 +64,6 @@ function windowResized() {
 }
 
 
-
 // 3. DRAW: REGIA DELLE 8 TAPPE ALLO SCROLL
 function draw() {
   background(coloreSfondo);
@@ -89,7 +86,7 @@ function draw() {
   let s4 = calcolaStatoTappa(4); // Frase 1 Pericolo
   let s5 = calcolaStatoTappa(5); // Frase 2 Pericolo
   let s6 = calcolaStatoTappa(6); // Grafico 2 Pericolo (Cerchi)
-  let s7 = calcolaStatoTappa(7); // Frase finale + "SCOPRI DI PIÙ"
+  let s7 = calcolaStatoTappa(7); // Frase finale + "EXPLORE MORE"
 
   if (s0.alpha > 1) disegnaHeroTempio(s0.alpha);
   if (s1.alpha > 1) disegnaFrase1Unesco(s1.prog, s1.alpha);
@@ -100,8 +97,7 @@ function draw() {
   if (s6.alpha > 1) disegnaGraficoPericolo(s6.prog, s6.alpha);
   if (s7.alpha > 1) disegnaFinaleScopri(s7.prog, s7.alpha);
 
-  // Indicatori fissi (barra laterale + tasto Salta Intro)
-  disegnaBarraProgresso();
+  // Pulsante fisso Salta Intro
   disegnaPulsanteSkip();
 
   cursor((btnSkip.hover || (btnScopri.attivo && btnScopri.hover)) ? HAND : ARROW);
@@ -127,7 +123,6 @@ function calcolaStatoTappa(centro) {
 }
 
 
-
 // 4. SFONDO PULITO CON INGRESSO PROGRESSIVO DEL ROSSO
 function disegnaAtmosfera(intensitaRosso) {
   if (intensitaRosso <= 0.01) return;
@@ -144,8 +139,7 @@ function disegnaAtmosfera(intensitaRosso) {
 }
 
 
-
-// 5. TAPPA 0: TEMPIO GRANDE SOTTO + SOLO "COLONNE PORTANTI" AL CENTRO
+// 5. TAPPA 0: TEMPIO GRANDE SOTTO + "FRAGILE PILLARS" AL CENTRO
 function disegnaHeroTempio(alpha) {
   push();
     let scala = map(scrollAttuale, 0, 0.5, 1.0, 1.05, true);
@@ -159,10 +153,10 @@ function disegnaHeroTempio(alpha) {
     let xTempio = (width - wTempio) / 2;
     let yTempio = (height - hTempio) / 2;
 
-    // Architettura del tempio sullo sfondo
-    disegnaArchitetturaTempio(xTempio, yTempio, wTempio, hTempio, alpha * 0.38);
+    // Architettura del tempio senza poligoni sovrapposti
+    disegnaArchitetturaTempio(xTempio, yTempio, wTempio, hTempio, alpha);
 
-    // Solo la scritta "COLONNE PORTANTI" centrata, senza ellisse
+    // Titolo centrato
     noStroke();
     let cTitolo = color(coloreTesto);
     cTitolo.setAlpha(alpha);
@@ -183,42 +177,56 @@ function disegnaHeroTempio(alpha) {
 function disegnaArchitetturaTempio(xInizio, yInizio, larghezza, altezza, alpha) {
   push();
     noStroke();
-    let cTempio = color(coloreTempioChiaro);
+    // Colore pre-miscelato sullo sfondo per evitare trasparenze sovrapposte
+    let cTempio = lerpColor(color(coloreSfondo), color(coloreTempioChiaro), 0.38);
     cTempio.setAlpha(alpha);
-    let cBg = color(coloreSfondo);
-    cBg.setAlpha(alpha);
 
     let hFrontone = altezza * 0.25;
     let spessoreBase = max(14, altezza * 0.03);
     let distFrontoneCol = max(6, altezza * 0.0125);
-    let hColonne = altezza - hFrontone - spessoreBase - distFrontoneCol;
-    let yColonne = yInizio + hFrontone + distFrontoneCol;
-    let yBase = yColonne + hColonne;
 
-    // 1. Frontone
-    fill(cTempio);
+    // 1. FRONTONE (due falde simmetriche che si incontrano esattamente al centro)
     let xCentro = xInizio + larghezza / 2;
+    let halfW = larghezza / 2;
     let angoloRad = radians(12);
+    let dy = halfW * tan(angoloRad);
     let spessoreFascia = max(10, hFrontone * 0.125);
+    let spessoreVert = spessoreFascia / cos(angoloRad);
     let distFasce = hFrontone * 0.225;
-    let braccio = (larghezza / 2) / cos(angoloRad);
-
-    for (let f = 0; f < 2; f++) {
-      let yp = yInizio + f * distFasce;
-      push(); translate(xCentro, yp); rotate(-angoloRad); rect(-braccio, 0, braccio, spessoreFascia); pop();
-      push(); translate(xCentro, yp); rotate(angoloRad);  rect(0, 0, braccio, spessoreFascia); pop();
-    }
-    fill(cBg);
-    rect(xInizio, yInizio + distFasce + hFrontone * 0.60, larghezza, hFrontone);
 
     fill(cTempio);
-    push();
-      rectMode(CENTER);
-      translate(xCentro, yInizio + hFrontone);
-      rect(0, 0, larghezza - 10, spessoreFascia);
-    pop();
+    for (let f = 0; f < 2; f++) {
+      let yApexTop = yInizio + f * distFasce;
+      let yApexBot = yApexTop + spessoreVert;
+      let yEaveTop = yApexTop + dy;
+      let yEaveBot = yApexBot + dy;
 
-    // 2. Le 6 Colonne
+      // Falda sinistra (termina esattamente a xCentro)
+      quad(
+        xInizio, yEaveTop,
+        xCentro, yApexTop,
+        xCentro, yApexBot,
+        xInizio, yEaveBot
+      );
+
+      // Falda destra (inizia esattamente a xCentro)
+      quad(
+        xCentro, yApexTop,
+        xInizio + larghezza, yEaveTop,
+        xInizio + larghezza, yEaveBot,
+        xCentro, yApexBot
+      );
+    }
+
+    // Architrave orizzontale posizionato subito sotto le falde senza sovrapporsi
+    let yArchitraveTop = max(yInizio + hFrontone - spessoreFascia * 0.5, yInizio + distFasce + spessoreVert + dy + 2);
+    rect(xInizio + 5, yArchitraveTop, larghezza - 10, spessoreFascia);
+
+    // 2. LE 6 COLONNE
+    let yColonne = yArchitraveTop + spessoreFascia + distFrontoneCol;
+    let yBase = yInizio + altezza - spessoreBase;
+    let hColonne = yBase - yColonne;
+
     let numCol = 6;
     let wCol = larghezza * (160 / 1300);
     let margine = larghezza * (20 / 1300);
@@ -235,6 +243,7 @@ function disegnaArchitetturaTempio(xInizio, yInizio, larghezza, altezza, alpha) 
         let yInizioFusto = hCap + 8;
         let yFineFusto = hColonne - max(4, hColonne * 0.02) - hPiede;
 
+        noStroke();
         fill(cTempio);
         rect(-wCap * 0.45, 4, wCap * 0.90, hCap * 0.24);
         rect(-wCap * 0.48, 4 + hCap * 0.30, wCap * 0.96, hCap * 0.24);
@@ -255,7 +264,7 @@ function disegnaArchitetturaTempio(xInizio, yInizio, larghezza, altezza, alpha) 
       pop();
     }
 
-    // 3. Base
+    // 3. BASE
     noStroke();
     fill(cTempio);
     rect(xInizio, yBase, larghezza, spessoreBase);
@@ -263,21 +272,20 @@ function disegnaArchitetturaTempio(xInizio, yInizio, larghezza, altezza, alpha) 
 }
 
 
-
 // 6. TAPPE TESTUALI DIVISE PER SINGOLE FRASI (SENZA TITOLI SOPRA)
 function disegnaFrase1Unesco(prog, alpha) {
   let righe = [
     "The UNESCO World Heritage List safeguards",
-  "places of outstanding universal value to humanity:",
-  "ancient monuments, historic cities, and natural reserves."
+    "places of outstanding universal value to humanity:",
+    "ancient monuments, historic cities, and natural reserves."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
 
 function disegnaFrase2Unesco(prog, alpha) {
   let righe = [
-   "Today it includes " + totaleSiti + " recognized sites worldwide,",
-  "divided across cultural, natural, and mixed heritage."
+    "Today it includes " + totaleSiti + " recognized sites worldwide,",
+    "divided across cultural, natural, and mixed heritage."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
@@ -286,7 +294,7 @@ function disegnaFrase1Pericolo(prog, alpha) {
   let perc = ((totPericolo / (totaleSiti || 1)) * 100).toFixed(2);
   let righe = [
     "In percentage terms, sites in danger are few:",
-  "just " + perc + "% of the entire World Heritage."
+    "just " + perc + "% of the entire World Heritage."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
@@ -294,15 +302,14 @@ function disegnaFrase1Pericolo(prog, alpha) {
 function disegnaFrase2Pericolo(prog, alpha) {
   let righe = [
     "Yet it is vital to shed light on this number,",
-  "because every single unit represents an",
-  "irreplaceable part of our history we cannot afford to lose."
+    "because every single unit represents an",
+    "irreplaceable part of our history we cannot afford to lose."
   ];
   disegnaParagrafoCentrato(righe, prog, alpha, height / 2);
 }
 
 
-
-// 7. TAPPA 3: GRAFICO 1 (SITI TOTALI DIVISI PER CATEGORIA)
+// 7. TAPPA 3: GRAFICO 1 (SITI TOTALI DIVISI PER CATEGORIA - IN INGLESE)
 function disegnaGraficoCategorie(prog, alpha) {
   push();
     let cx = width / 2;
@@ -314,12 +321,12 @@ function disegnaGraficoCategorie(prog, alpha) {
     fill(cCrema);
     textAlign(CENTER, CENTER);
     textSize(min(36, width * 0.032));
-    text(round(totaleSiti * prog) + " SITI NEL MONDO", cx, yTitolo);
+    text(round(totaleSiti * prog) + " SITES WORLDWIDE", cx, yTitolo);
 
     let categorie = [
-      { nome: "SITI CULTURALI", val: totCulturali, col: colCulturali },
-      { nome: "SITI NATURALI",  val: totNaturali,  col: colNaturali },
-      { nome: "SITI MISTI",     val: totMisti,     col: colMisti }
+      { nome: "CULTURAL SITES", val: totCulturali, col: colCulturali },
+      { nome: "NATURAL SITES",  val: totNaturali,  col: colNaturali },
+      { nome: "MIXED SITES",    val: totMisti,     col: colMisti }
     ];
 
     let maxBarW = min(640, width * 0.68);
@@ -354,8 +361,7 @@ function disegnaGraficoCategorie(prog, alpha) {
 }
 
 
-
-// 8. TAPPA 6: GRAFICO PERICOLO SEMPLICE E D'IMPATTO (CERCHI PROPORZIONALI)
+// 8. TAPPA 6: GRAFICO PERICOLO SEMPLICE E D'IMPATTO (IN INGLESE)
 function disegnaGraficoPericolo(prog, alpha) {
   push();
     let cx = width / 2;
@@ -389,57 +395,43 @@ function disegnaGraficoPericolo(prog, alpha) {
     fill(255, 21, 0, alpha);
     textAlign(CENTER, CENTER);
     textSize(min(40, width * 0.038));
-    text(round(totPericolo * prog) + " SITI IN PERICOLO  (" + perc + "%)", cx, yTop);
+    text(round(totPericolo * prog) + " SITES IN DANGER  (" + perc + "%)", cx, yTop);
 
     // 4. Dato di confronto in basso, centrato
     let cCrema = color(coloreTesto);
     cCrema.setAlpha(alpha * 0.85);
     fill(cCrema);
     textSize(14);
-    text("SU " + totaleSiti + " SITI TOTALI NEL MONDO", cx, cy + raggioTotale + 44);
+    text("OUT OF " + totaleSiti + " TOTAL SITES WORLDWIDE", cx, cy + raggioTotale + 44);
   pop();
 }
 
 
-// 9. TAPPA 7: FRASE FINALE + PULSANTE "SCOPRI DI PIÙ" CENTRATO
+// 9. TAPPA 7: FRASE FINALE + PULSANTE "EXPLORE MORE" (STILE IDENTICO A SKIP INTRO)
 function disegnaFinaleScopri(prog, alpha) {
   let righe = [
     "Every region of the world holds different balances and vulnerabilities:",
-  "explore the data architecture to discover",
-  "where these treasures are concentrated."
+    "explore the data architecture to discover",
+    "where these treasures are concentrated."
   ];
 
   // Disegna la frase finale leggermente sopra il centro
   disegnaParagrafoCentrato(righe, prog, alpha, height * 0.43);
 
-  // Pulsante "SCOPRI DI PIÙ" centrato sotto la frase
-  push();
-    let alphaBtn = alpha * constrain(map(prog, 0.55, 1.0, 0, 1), 0, 1);
-    let bw = 240;
-    let bh = 50;
-    let bx = width / 2 - bw / 2;
-    let by = height * 0.60;
+  // Pulsante "EXPLORE MORE" con la stessa estetica di "SKIP INTRO"
+  let alphaBtn = alpha * constrain(map(prog, 0.55, 1.0, 0, 1), 0, 1);
+  let bw = 195;
+  let bh = 42;
+  let bx = width / 2 - bw / 2;
+  let by = height * 0.60;
 
-    if (alphaBtn > 120) {
-      btnScopri = { x: bx, y: by, w: bw, h: bh, hover: false, attivo: true };
-      btnScopri.hover = mouseOverRect(btnScopri);
-    }
+  if (alphaBtn > 120) {
+    btnScopri = { x: bx, y: by, w: bw, h: bh, hover: false, attivo: true };
+    btnScopri.hover = mouseOverRect(btnScopri);
+  }
 
-    noStroke();
-    let cBtn = color(btnScopri.hover ? '#f5ce5b' : colCulturali);
-    cBtn.setAlpha(alphaBtn);
-    fill(cBtn);
-    rect(bx, by, bw, bh, bh / 2);
-
-    let cTxt = color(coloreSfondo);
-    cTxt.setAlpha(alphaBtn);
-    fill(cTxt);
-    textAlign(CENTER, CENTER);
-    textSize(13);
-    text("EXPLORE MORE  →", width / 2, by + bh / 2);
-  pop();
+  disegnaPulsanteStileIntro(bx, by, bw, bh, "EXPLORE MORE  →", alphaBtn, btnScopri.hover);
 }
-
 
 
 // 10. HELPER TESTO: SPAZIATURA ESATTA TRA PAROLE E CENTRATURA PERFETTA
@@ -455,7 +447,7 @@ function disegnaParagrafoCentrato(righe, prog, alphaMax, yCentro) {
     textAlign(LEFT, CENTER);
     noStroke();
 
-    // >>> Calcola uno spazio esplicito tra le parole per evitare che risultino attaccate
+    // Spazio esplicito tra le parole
     let larghezzaSpazio = max(textWidth(' '), sizeTesto * 0.30);
 
     let parolePerRiga = righe.map(r => r.split(' ').filter(p => p.length > 0));
@@ -465,14 +457,12 @@ function disegnaParagrafoCentrato(righe, prog, alphaMax, yCentro) {
     for (let r = 0; r < parolePerRiga.length; r++) {
       let parole = parolePerRiga[r];
 
-      // Somma la larghezza reale di ogni parola + gli spazi inter-parola
       let larghezzaRiga = 0;
       for (let p = 0; p < parole.length; p++) {
         larghezzaRiga += textWidth(parole[p]);
         if (p < parole.length - 1) larghezzaRiga += larghezzaSpazio;
       }
 
-      // Parte esattamente a metà larghezza a sinistra del centro dello schermo
       let cursorX = cx - larghezzaRiga / 2;
       let yRiga = yStart + r * interlinea;
 
@@ -496,29 +486,26 @@ function disegnaParagrafoCentrato(righe, prog, alphaMax, yCentro) {
 }
 
 
-
-// 11. UI FISSA (BARRA AVANZAMENTO E SALTA INTRO)
-function disegnaBarraProgresso() {
+// 11. UI FISSA E STILE CONDIVISO PULSANTI ("SKIP INTRO" E "EXPLORE MORE")
+function disegnaPulsanteStileIntro(x, y, w, h, testo, alpha, isHover) {
   push();
-    let xBar = 34;
-    let yTop = height * 0.34;
-    let yBot = height * 0.66;
+    let aNorm = alpha / 255;
 
-    stroke(59, 88, 123, 120);
-    strokeWeight(2);
-    line(xBar, yTop, xBar, yBot);
+    let cBordo = color(isHover ? colCulturali : coloreTempioChiaro);
+    cBordo.setAlpha(alpha);
+    stroke(cBordo);
+    strokeWeight(1.5);
+
+    fill(11, 37, 69, 210 * aNorm);
+    rect(x, y, w, h, h / 2);
 
     noStroke();
-    for (let i = 0; i <= 7; i++) {
-      let ty = map(i, 0, 7, yTop, yBot);
-      fill(59, 88, 123, 180);
-      circle(xBar, ty, 4);
-    }
-
-    let yCur = map(scrollAttuale, 0, 7, yTop, yBot);
-    let colCur = scrollAttuale > 3.6 ? colPericolo : colCulturali;
-    fill(colCur);
-    circle(xBar, yCur, 9);
+    let cTesto = color(isHover ? colCulturali : coloreTesto);
+    cTesto.setAlpha(alpha);
+    fill(cTesto);
+    textAlign(CENTER, CENTER);
+    textSize(11);
+    text(testo, x + w / 2, y + h / 2);
   pop();
 }
 
@@ -527,18 +514,7 @@ function disegnaPulsanteSkip() {
   btnSkip.y = 26;
   btnSkip.hover = mouseOverRect(btnSkip);
 
-  push();
-    stroke(btnSkip.hover ? colCulturali : coloreTempioChiaro);
-    strokeWeight(1.5);
-    fill(11, 37, 69, 210);
-    rect(btnSkip.x, btnSkip.y, btnSkip.w, btnSkip.h, 18);
-
-    noStroke();
-    fill(btnSkip.hover ? colCulturali : coloreTesto);
-    textAlign(CENTER, CENTER);
-    textSize(11);
-    text("SKIP INTRO  →", btnSkip.x + btnSkip.w / 2, btnSkip.y + btnSkip.h / 2);
-  pop();
+  disegnaPulsanteStileIntro(btnSkip.x, btnSkip.y, btnSkip.w, btnSkip.h, "SKIP INTRO  →", 255, btnSkip.hover);
 }
 
 function mouseOverRect(r) {
@@ -546,10 +522,8 @@ function mouseOverRect(r) {
 }
 
 
-
 // 12. INTERAZIONI: SCROLL LENTO CON ROTELLINA, TASTIERA E CLICK
 function mouseWheel(event) {
-  // Velocità ridotta per far comparire il testo più lentamente e dare tempo di leggere
   scrollTarget += event.delta * 0.00075;
   scrollTarget = constrain(scrollTarget, 0, 7.0);
   return false;
