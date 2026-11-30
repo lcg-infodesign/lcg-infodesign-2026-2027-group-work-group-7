@@ -1,4 +1,3 @@
-
 let percorsoDati = "assets/dataset.csv";
 
 // pagina della visualizzazione meso a cui riporta il pulsante "Back"
@@ -80,9 +79,11 @@ let raggioMetri = 0;        // raggio del cerchio con la stessa area del sito
 
 // elementi della pagina
 let imgFoto;
-let iframeMappa;
-let divSovrapposta;
-let srcMappa = "";
+let divMappa;
+let mappa;                  // mappa MapLibre (undefined se la libreria non è caricata)
+
+// stile della mappa: tile vettoriali di OpenFreeMap (gratis, senza chiave)
+let stileMappa = "https://tiles.openfreemap.org/styles/positron";
 
 // impaginazione: posizioni calcolate in base ai testi del sito (vedi calcolaLayout)
 let L;
@@ -131,13 +132,10 @@ async function setup() {
 
   leggiSito(numRiga);
 
-  // mappa e cerchio dell'area sopra la mappa (stile in style.css)
-  iframeMappa = createElement("iframe");
-  iframeMappa.attribute("title", "Mappa di " + nome);
-  iframeMappa.class("mappa");
-
-  divSovrapposta = createDiv("");
-  divSovrapposta.class("mappa-sovrapposta");
+  // contenitore della mappa (la mappa vera si crea dopo, quando il contenitore ha la sua misura)
+  divMappa = createDiv("");
+  divMappa.attribute("aria-label", "Mappa di " + nome);
+  divMappa.class("mappa");
 
   // fotografia (stile in style.css)
   let urlImmagine = dati.getString(numRiga, colonnaImmagine);
@@ -167,6 +165,7 @@ async function setup() {
 
   pronto = true;
   windowResized();
+  creaMappa();
 
   // se il font arriva dopo, le misure dei testi cambiano: si rifà l'impaginazione
   document.fonts.ready.then(windowResized);
@@ -300,7 +299,7 @@ function calcolaLayout() {
 function layoutDesktop() {
   let H = altUtile;
   let extra = H - altMinima;   // spazio verticale in più rispetto alla scheda minima
-  let l = { larghezza: larghDesign, altezza: H, X0: 540, X1: 1239 };
+  let l = { larghezza: larghDesign, altezza: H, X0: 525, X1: 1239 };
 
   // margini sopra e sotto: crescono un poco con lo spazio in più
   let margineSopra = 28 + extra * 0.12;
@@ -312,62 +311,65 @@ function layoutDesktop() {
   l.foto = { x: 48, y: margineSopra, w: 425, h: altRiquadro };
   l.mappa = { x: 48, y: margineSopra + altRiquadro + 36, w: 425, h: altRiquadro };
 
-  // colonna destra, dal basso: timeline allineata al fondo della mappa, sopra le cause
-  let yTimeline = H - margineSotto - 25;
-  let yDivisorio1 = yTimeline - 36 - extra * 0.1;
-  let yDivisorio0 = yDivisorio1 - (187 + extra * 0.25);
-  let yTitoliCause = yDivisorio0 - 35;
-  let limiteMotivazione = yTitoliCause - 28;
+  // colonna destra, in basso: livello di pericolo a sinistra e timeline a destra, all'altezza del fondo della mappa
+  let yRiga = H - margineSotto - 28;
 
-  // colonna destra, dall'alto: riga con paese, categoria e livello (se non ci sta va a capo)
-  l.intestazione = impaginaIntestazione(l.X0, l.X1, margineSopra + 12, 34, 20);
+  l.livello = impaginaIntestazione(l.X0, l.X1, yRiga, 34, 22, ["livello"]);
 
-  // titolo: prima prova su due righe, poi su tre con un corpo più piccolo
-  l.titolo = adattaTitolo(l.X0, l.intestazione.yFine + 24, l.X1 - l.X0, [
-    { da: 54, a: 38, righe: 2 },
-    { da: 38, a: 30, righe: 3 }
-  ]);
+  let fineLivello = l.livello.gruppi[0].x + l.livello.gruppi[0].w;
 
-  // motivazione: occupa lo spazio fino alle cause; con più spazio il testo è un po' più grande,
-  // se non basta il testo rimpicciolisce, poi scorre
-  let yBox = l.titolo.yFine + 30;
-  let dimMassima = 12.5 + min(extra, 150) / 100;
+  l.timeline = { x0: fineLivello + 40, x1: l.X1, y: yRiga - 8, sizeAnni: 12 };
 
-  l.motivazione = adattaMotivazione(l.X0, yBox, l.X1 - l.X0, limiteMotivazione - yBox, dimMassima, 10.5);
-
-  // lo spazio che avanza si divide in parti uguali tra intestazione, titolo, motivazione e cause
-  let avanzo = limiteMotivazione - (l.motivazione.y + l.motivazione.h);
-
-  if (avanzo > 0) {
-    let passo = avanzo / 3;
-
-    l.titolo.y += passo;
-    l.titolo.yFine += passo;
-    l.motivazione.y += passo * 2;
-  }
-
-  // cause: centrate in verticale sull'altezza del divisorio
-  // (una riga di causa occupa circa 73 unità: dall'alto dell'icona alla fine dell'etichetta)
-  let centroCause = (yDivisorio0 + yDivisorio1) / 2;
+  // cause: sopra la riga del livello; l'altezza dipende da quante righe di icone servono
+  // (58 dal titolo al centro delle icone, 97 tra una riga e l'altra, 62 per icona ed etichetta)
   let righeCause = max(1, ceil(causeSecondarie.length / 4));
-  let altBlocco = 73 + (righeCause - 1) * 97;
-  let yCause = centroCause - altBlocco / 2 + 23;
+  let altCause = 58 + (righeCause - 1) * 97 + 62;
+  let yTitoliCause = yRiga - 55 - extra * 0.15 - altCause;
+  let limiteMotivazione = yTitoliCause - 30;
 
   l.cause = {
     sizeTitolo: 20,
     sizeIcona: 46,
     sizeEtichetta: 8.5,
     larghEtichetta: 132,
-    titoloPrimaria: { x: 560, y: yTitoliCause },
-    // titolo e griglia centrati nello spazio tra il divisorio e il bordo destro
-    titoloAltre: { x: (665 + l.X1) / 2, y: yTitoliCause, allinea: CENTER },
-    primaria: { x: 589, y: centroCause - 73 / 2 + 23 },
-    divisorio: { x: 665, y0: yDivisorio0, y1: yDivisorio1 },
-    voci: grigliaCentrata(causeSecondarie.length, 4, (665 + l.X1) / 2, 142, yCause, 97)
+    // "Primary" a sinistra: titolo e icona centrati sulla stessa verticale
+    titoloPrimaria: { x: l.X0 + 66, y: yTitoliCause, allinea: CENTER },
+    primaria: { x: l.X0 + 66, y: yTitoliCause + 58 },
+    // "Main Causes of Danger" a destra, con la griglia su quattro colonne
+    titoloAltre: { x: l.X0 + 170, y: yTitoliCause, allinea: LEFT },
+    divisorio: null,
+    voci: griglia(causeSecondarie.length, 4, l.X0 + 170 + 66, 136, yTitoliCause + 58, 97, false)
   };
 
-  // timeline
-  l.timeline = { x0: l.X0, x1: l.X1, y: yTimeline, sizeAnni: 12 };
+  // colonna destra, dall'alto: titolo allineato alla foto (prima su due righe, poi su tre più piccolo)
+  l.titolo = adattaTitolo(l.X0, margineSopra, l.X1 - l.X0, [
+    { da: 60, a: 42, righe: 2 },
+    { da: 42, a: 32, righe: 3 }
+  ]);
+
+  // paese e categoria sotto il titolo
+  l.intestazione = impaginaIntestazione(l.X0, l.X1, l.titolo.yFine + 28, 34, 20, ["paese", "categoria"]);
+
+  // motivazione: occupa lo spazio fino alle cause; con più spazio il testo è un po' più grande,
+  // se non basta il testo rimpicciolisce, poi scorre
+  let yTesto = l.intestazione.yFine + 24;
+  let dimMassima = 12.5 + min(extra, 150) / 100;
+
+  l.motivazione = adattaMotivazione(l.X0, yTesto, l.X1 - l.X0, limiteMotivazione - yTesto, dimMassima, 10.5);
+
+  // lo spazio che avanza si divide in parti uguali tra titolo, intestazione, motivazione e cause
+  let avanzo = limiteMotivazione - (l.motivazione.y + l.motivazione.h);
+
+  if (avanzo > 0) {
+    let passo = avanzo / 3;
+
+    for (let g of l.intestazione.gruppi) {
+      g.y += passo;
+    }
+
+    l.intestazione.yFine += passo;
+    l.motivazione.y += passo * 2;
+  }
 
   return l;
 }
@@ -380,15 +382,16 @@ function layoutTelefono() {
 
   l.foto = { x: m, y: 52, w: w - m * 2, h: 220 };
 
-  l.intestazione = impaginaIntestazione(l.X0, l.X1, 300, 28, 15);
-
-  l.titolo = adattaTitolo(l.X0, l.intestazione.yFine + 20, l.X1 - l.X0, [
+  // titolo, poi paese e categoria
+  l.titolo = adattaTitolo(l.X0, 300, l.X1 - l.X0, [
     { da: 32, a: 24, righe: 3 },
     { da: 24, a: 20, righe: 5 }
   ]);
 
+  l.intestazione = impaginaIntestazione(l.X0, l.X1, l.titolo.yFine + 24, 28, 15, ["paese", "categoria"]);
+
   // su mobile la motivazione è sempre intera
-  l.motivazione = adattaMotivazione(l.X0, l.titolo.yFine + 26, l.X1 - l.X0, Infinity, 12, 12);
+  l.motivazione = adattaMotivazione(l.X0, l.intestazione.yFine + 22, l.X1 - l.X0, Infinity, 12, 12);
 
   // cause: primaria sopra, le altre su tre colonne
   let y = l.motivazione.y + l.motivazione.h + 36;
@@ -399,15 +402,20 @@ function layoutTelefono() {
     sizeIcona: 40,
     sizeEtichetta: 8.5,
     larghEtichetta: colonna - 8,
-    titoloPrimaria: { x: m, y: y },
+    titoloPrimaria: { x: m, y: y, allinea: LEFT },
     primaria: { x: m + colonna / 2, y: y + 48 },
     titoloAltre: { x: m, y: y + 128, allinea: LEFT },
     divisorio: null,
-    voci: grigliaCentrata(causeSecondarie.length, 3, (l.X0 + l.X1) / 2, colonna, y + 176, 92)
+    voci: griglia(causeSecondarie.length, 3, (l.X0 + l.X1) / 2, colonna, y + 176, 92, true)
   };
 
+  // livello di pericolo e, sotto, timeline
   let righeCause = max(1, ceil(causeSecondarie.length / 3));
-  let yTimeline = y + 176 + (righeCause - 1) * 92 + 90;
+  let yLivello = y + 176 + (righeCause - 1) * 92 + 90;
+
+  l.livello = impaginaIntestazione(l.X0, l.X1, yLivello, 28, 15, ["livello"]);
+
+  let yTimeline = l.livello.yFine + 26;
 
   l.timeline = { x0: l.X0, x1: l.X1, y: yTimeline, sizeAnni: 11 };
 
@@ -418,39 +426,43 @@ function layoutTelefono() {
 }
 
 
-// GRIGLIA DELLE CAUSE: righe da "perRiga" voci, ogni riga centrata su "centroX"
-// (così anche l'ultima riga, se incompleta, resta al centro)
-function grigliaCentrata(quante, perRiga, centroX, passoX, y0, passoY) {
+// GRIGLIA DELLE CAUSE: righe da "perRiga" voci
+// centrata = true: ogni riga è centrata su "x" (anche l'ultima, se incompleta)
+// centrata = false: le righe partono da sinistra e "x" è il centro della prima colonna
+function griglia(quante, perRiga, x, passoX, y0, passoY, centrata) {
   let voci = [];
 
   for (let i = 0; i < quante; i++) {
     let riga = floor(i / perRiga);
     let inRiga = min(perRiga, quante - riga * perRiga);
     let colonna = i % perRiga;
+    let xVoce = centrata ? x + (colonna - (inRiga - 1) / 2) * passoX : x + colonna * passoX;
 
-    voci.push({ x: centroX + (colonna - (inRiga - 1) / 2) * passoX, y: y0 + riga * passoY });
+    voci.push({ x: xVoce, y: y0 + riga * passoY });
   }
 
   return voci;
 }
 
 
-// INTESTAZIONE: paese, categoria e livello affiancati, a capo quando non c'è spazio
-function impaginaIntestazione(x0, x1, y, passoRiga, dimensione) {
+// INTESTAZIONE: gruppi affiancati (paese, categoria, livello), a capo quando non c'è spazio
+// "tipi" dice quali gruppi mettere in questa riga e in che ordine
+function impaginaIntestazione(x0, x1, y, passoRiga, dimensione, tipi) {
   let piccolo = dimensione * 0.45;
   let passoCerchi = dimensione * 1.3;
   let spazio = dimensione * 1.8;
 
   // larghezza di ogni gruppo
-  let gruppi = [
-    { tipo: "paese", w: dimensione * 0.75 + larghezzaTesto(paese, dimensione) },
-    { tipo: "categoria", w: dimensione * 0.95 + larghezzaTesto(etichettaCategoria, dimensione) },
-    {
-      tipo: "livello",
-      w: larghezzaTesto("Danger level:", dimensione) + dimensione * 0.4 + passoCerchi * 5 +
-        max(larghezzaTesto(etichettaLivello, piccolo, BOLD), larghezzaTesto(livello.toFixed(2) + "/5", piccolo))
-    }
-  ];
+  let larghezze = {
+    paese: dimensione * 0.75 + larghezzaTesto(paese, dimensione),
+    categoria: dimensione * 0.95 + larghezzaTesto(etichettaCategoria, dimensione),
+    livello: larghezzaTesto("Danger level:", dimensione) + dimensione * 0.4 + passoCerchi * 5 +
+      max(larghezzaTesto(etichettaLivello, piccolo, BOLD), larghezzaTesto(livello.toFixed(2) + "/5", piccolo))
+  };
+
+  let gruppi = tipi.map(function (tipo) {
+    return { tipo: tipo, w: larghezze[tipo] };
+  });
 
   let x = x0;
 
@@ -498,7 +510,7 @@ function adattaTitolo(x, y, larghezza, tentativi) {
 // MOTIVAZIONE: riquadro rosso con il testo; altezza massima "altMax", poi scorrimento
 function adattaMotivazione(x, y, larghezza, altMax, dimMax, dimMin) {
   let margine = 12;
-  let larghInterna = larghezza - margine * 2 - 6;
+  let larghInterna = larghezza - margine * 2 - 6;   // a destra resta spazio per la barra di scorrimento
   let altInterna = altMax - margine * 2;
   let dimensione;
   let righe = [];
@@ -548,9 +560,8 @@ function aggiornaImpaginazione() {
     posiziona(imgFoto, L.foto);
   }
 
-  posiziona(iframeMappa, L.mappa);
-  posiziona(divSovrapposta, L.mappa);
-  aggiornaMappa();
+  posiziona(divMappa, L.mappa);
+  inquadraSito();
 }
 
 
@@ -561,68 +572,88 @@ function posiziona(elemento, r) {
 }
 
 
-// MAPPA: zoom scelto in base all'area, cerchio rosso grande come il sito, punti dei componenti
-function aggiornaMappa() {
-  if (isNaN(lat) || isNaN(lon)) {
-    iframeMappa.hide();
-    divSovrapposta.hide();
+// MAPPA (MapLibre GL): segnaposto sul punto del sito, cerchio grande come la sua area, punti dei componenti
+function creaMappa() {
+  if (typeof maplibregl === "undefined" || isNaN(lat) || isNaN(lon)) {
+    divMappa.hide();
     return;
   }
 
-  let w = L.mappa.w * scala;
-  let h = L.mappa.h * scala;
-  let metriPerPixelZoom0 = 156543.03 * cos(radians(lat));
-  let zoom = 6;
-  let raggioPx = 14;
+  let colore = "rgb(" + coloreAccento + ")";
 
-  if (raggioMetri > 0) {
-    // zoom con cui il cerchio occupa circa un quinto della mappa
-    let obiettivo = min(w, h) * 0.2;
+  mappa = new maplibregl.Map({
+    container: divMappa.elt,
+    style: stileMappa,
+    center: [lon, lat],
+    zoom: 6,
+    attributionControl: { compact: true },
+    // su mobile la pagina scorre: la mappa si muove solo con due dita
+    cooperativeGestures: layoutMobile
+  });
 
-    zoom = constrain(floor(Math.log2(metriPerPixelZoom0 * obiettivo / raggioMetri)), 2, 17);
-    raggioPx = max(6, raggioMetri / (metriPerPixelZoom0 / pow(2, zoom)));
-  }
+  mappa.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
-  let src = "https://maps.google.com/maps?q=" + lat + "," + lon + "&z=" + zoom + "&t=m&hl=en&output=embed";
+  // segnaposto rosso sulle coordinate di Geo_Point_2D
+  new maplibregl.Marker({ color: colore }).setLngLat([lon, lat]).addTo(mappa);
 
-  if (src !== srcMappa) {
-    srcMappa = src;
-    iframeMappa.attribute("src", src);
-  }
-
-  // componenti (proiezione di Mercatore, come Google Maps)
-  let mondo = 256 * pow(2, zoom);
-  let cerchietti = "";
-
-  if (puntiComponenti.length > 1) {
-    for (let p of puntiComponenti) {
-      let px = w / 2 + (p[1] - lon) / 360 * mondo;
-      let py = h / 2 + (mercatoreY(p[0]) - mercatoreY(lat)) * mondo;
-
-      if (px > 0 && px < w && py > 0 && py < h) {
-        cerchietti += '<circle cx="' + px + '" cy="' + py + '" r="3" fill="rgb(' + coloreAccento + ')"/>';
-      }
+  // cerchio e componenti si aggiungono quando lo stile è caricato
+  mappa.on("load", function () {
+    if (raggioMetri > 0) {
+      mappa.addSource("area", { type: "geojson", data: cerchioGeo(lat, lon, raggioMetri) });
+      mappa.addLayer({ id: "area-riempimento", type: "fill", source: "area", paint: { "fill-color": colore, "fill-opacity": 0.25 } });
+      mappa.addLayer({ id: "area-bordo", type: "line", source: "area", paint: { "line-color": colore, "line-opacity": 0.7, "line-width": 1.5 } });
     }
-  }
 
-  // segnaposto rosso al centro
-  let s = 1.1 * scala;
-  let segnaposto =
-    '<g transform="translate(' + w / 2 + ',' + h / 2 + ') scale(' + s + ')">' +
-    '<path d="M0 0 C-2 -6 -8 -9 -8 -15 A8 8 0 1 1 8 -15 C8 -9 2 -6 0 0 Z" fill="rgb(' + coloreAccento + ')"/>' +
-    '<circle cx="0" cy="-15" r="3" fill="white"/></g>';
+    if (puntiComponenti.length > 1) {
+      let punti = puntiComponenti.map(function (p) {
+        return { type: "Feature", geometry: { type: "Point", coordinates: [p[1], p[0]] } };
+      });
 
-  divSovrapposta.html(
-    '<svg width="' + w + '" height="' + h + '">' +
-    '<circle cx="' + w / 2 + '" cy="' + h / 2 + '" r="' + raggioPx + '" fill="rgba(' + coloreAccento + ',0.25)" stroke="rgba(' + coloreAccento + ',0.7)"/>' +
-    cerchietti + segnaposto + '</svg>'
-  );
+      mappa.addSource("componenti", { type: "geojson", data: { type: "FeatureCollection", features: punti } });
+      mappa.addLayer({
+        id: "componenti",
+        type: "circle",
+        source: "componenti",
+        paint: { "circle-color": colore, "circle-radius": 4, "circle-stroke-color": "white", "circle-stroke-width": 1 }
+      });
+    }
+  });
+
+  inquadraSito();
 }
 
 
-function mercatoreY(latitudine) {
-  let s = sin(radians(latitudine));
-  return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * PI);
+// INQUADRATURA: il cerchio dell'area occupa circa il 40% della mappa (zoom 6 se l'area non c'è)
+function inquadraSito() {
+  if (mappa === undefined) return;
+
+  mappa.resize();
+
+  if (raggioMetri > 0) {
+    let lato = min(L.mappa.w, L.mappa.h) * scala;
+    let dLat = degrees(raggioMetri / 6371000);
+    let dLon = dLat / cos(radians(lat));
+
+    mappa.fitBounds([[lon - dLon, lat - dLat], [lon + dLon, lat + dLat]], { padding: lato * 0.3, maxZoom: 16, animate: false });
+  } else {
+    mappa.jumpTo({ center: [lon, lat], zoom: 6 });
+  }
+}
+
+
+// CERCHIO GEOGRAFICO: poligono GeoJSON di raggio "metri" attorno a (latitudine, longitudine)
+function cerchioGeo(latitudine, longitudine, metri) {
+  let punti = [];
+  let dLat = degrees(metri / 6371000);
+  let dLon = dLat / cos(radians(latitudine));
+
+  for (let i = 0; i <= 64; i++) {
+    let a = TWO_PI * i / 64;
+
+    punti.push([longitudine + dLon * sin(a), latitudine + dLat * cos(a)]);
+  }
+
+  return { type: "Feature", geometry: { type: "Polygon", coordinates: [punti] } };
 }
 
 
@@ -636,7 +667,8 @@ function draw() {
   translate(offsetX, offsetY);
   scale(scala);
   disegnaRiquadri();
-  disegnaIntestazione();
+  disegnaIntestazione(L.intestazione);
+  disegnaIntestazione(L.livello);
   disegnaTitolo();
   disegnaMotivazione();
   disegnaCause();
@@ -654,9 +686,8 @@ function disegnaRiquadri() {
 }
 
 
-// PAESE, CATEGORIA E LIVELLO DI PERICOLO
-function disegnaIntestazione() {
-  let I = L.intestazione;
+// PAESE, CATEGORIA E LIVELLO DI PERICOLO (disegna i gruppi di una riga di impaginaIntestazione)
+function disegnaIntestazione(I) {
   let d = I.dimensione;
 
   textAlign(LEFT, CENTER);
@@ -785,14 +816,14 @@ function disegnaMotivazione() {
 }
 
 
-// CAUSE: primaria a sinistra, le altre macrocategorie in griglia
+// CAUSE: le macrocategorie in griglia, la primaria a parte (in rosso)
 function disegnaCause() {
   let C = L.cause;
 
   noStroke();
-  textAlign(LEFT, CENTER);
   textSize(C.sizeTitolo);
   fill(coloreAccento);
+  textAlign(C.titoloPrimaria.allinea, CENTER);
   text("Primary:", C.titoloPrimaria.x, C.titoloPrimaria.y);
   fill(coloreTesto);
   textAlign(C.titoloAltre.allinea, CENTER);
@@ -803,7 +834,7 @@ function disegnaCause() {
     disegnaCausa(causaPrimaria, C.primaria.x, C.primaria.y, coloreAccento);
   }
 
-  // divisorio verticale (solo desktop)
+  // divisorio verticale (se il layout lo prevede)
   if (C.divisorio !== null) {
     stroke(coloreSpento);
     strokeWeight(1);
