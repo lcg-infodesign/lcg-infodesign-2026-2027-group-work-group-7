@@ -319,7 +319,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
     let colTempioAlpha = color(coloreTempioChiaro);
     colTempioAlpha.setAlpha(alphaColonna);
 
-    let colTestoAlpha = color('#ffffff');
+    let colTestoAlpha = color('white');
     colTestoAlpha.setAlpha(alphaColonna);
 
   // Altezza totale disponibile fino alla base del tempio (o altezzaColonne)
@@ -570,7 +570,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
 
   push();
       textFont(fontFuturaDemi);
-      fill('white');
+      fill(colTestoAlpha);
       textAlign(CENTER, CENTER);
       textSize(max(12, larghezzaColonna * 0.075));
       text(datiArea.label, 0, altezzaTotale + spessoreBase / 2);
