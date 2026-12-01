@@ -15,6 +15,7 @@
       let coloreSfondo = "#101524";
       let coloreTempioChiaro = "#324e70";
       let coloreTempioScuro = "#101524";
+      let coloreTesto = "#FDF0D6";
     
     //Variabili dati
       let fontFuturaBold;
@@ -24,7 +25,17 @@
       let fontFuturaLight;
       let fontUrbanic;
       let datiSitoUnesco;
-
+    
+    // Timeline in basso
+      let anniDisponibili = [];
+      let annoMinimo = 1978;
+      let annoMassimo = 2026;
+      let annoSelezionato = 2026;
+      let scrollTimeline = 0; // posizione continua per scorrere i numeri degli anni
+      let trascinandoTimeline = false;
+      let ultimoMouseXTimeline = 0;
+      let righeDataset = [];
+      let timelineBounds = null;
 
     // variabili per interazione colonne
       let areaHover = -1;
@@ -38,107 +49,173 @@
         { code: 'ARB', label: 'ARAB STATES',      culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
       ];
 
+function calcolaAltezzaDisponibile() {
+  let altezzaBarraNav = document.querySelector('nav, header')?.offsetHeight || 0;
+  return max(200, windowHeight - altezzaBarraNav);
+}
+
 // AGGIORNAMENTO SPAZI
 function aggiornaCentraggioTempio() {
   let margineMinimo = 20;
-// max => prende il numero più grande di quelli presenti.
-// Adatta il tempio allo spazio disponibile mantenendo le proporzioni (~1300:800)
+  // Adatta il tempio allo spazio disponibile mantenendo le proporzioni (~1300:800)
   let rapporto = 1300 / 800;
+  let hDisponibile = calcolaAltezzaDisponibile();
   let dispW = max(240, windowWidth - margineMinimo * 2);
-  let dispH = max(200, windowHeight - margineMinimo * 2);
+  let dispH = max(200, hDisponibile - margineMinimo * 2);
 
   larghezzaTempio = min(larghezzaMaxTempio, dispW, dispH * rapporto);
   altezzaTempio = larghezzaTempio / rapporto;
 
-  marginiOrizzontali = (windowWidth - larghezzaTempio) / 2;
-  marginiVerticali = (windowHeight - altezzaTempio) / 2;
+  // Lascia respiro a sinistra per la scala graduale e i numeri
+  let spazioSinistraDesiderato = min(110, max(0, (windowWidth - larghezzaTempio) * 0.30));
+  marginiOrizzontali = max(margineMinimo, (windowWidth - larghezzaTempio + spazioSinistraDesiderato) / 2);
+  marginiVerticali = (hDisponibile - altezzaTempio) / 2;
 
   xInizioTempio = marginiOrizzontali;
   yInizioTempio = marginiVerticali;
 }
 
 // SETUP
-  async function setup() {
-  createCanvas(windowWidth, windowHeight);
+async function setup() {
+  let canvas = createCanvas(windowWidth, calcolaAltezzaDisponibile());
+  canvas.style('display', 'block');
   aggiornaCentraggioTempio();
-  datiSitoUnesco = await loadTable ('assets/dataset.csv', ',', 'header');
- 
+  datiSitoUnesco = await loadTable('assets/dataset.csv', ',', 'header');
+
   // Caricamento FONT:
-  fontFuturaBold = await loadFont ('assets/FuturaBold.otf');
-  fontFuturaMedium = await loadFont ('assets/FuturaMediumC.otf');
-  fontFuturaBook = await loadFont ('assets/FuturaBookC.otf');
-  fontFuturaDemi = await loadFont ('assets/FuturaDemiC.otf');
-  fontFuturaLight = await loadFont ('assets/FuturaLightC.otf');
-  fontUrbanic = await loadFont ('assets/Urbanic.otf');
-  
+  fontFuturaBold = await loadFont('assets/FuturaBold.otf');
+  fontFuturaMedium = await loadFont('assets/FuturaMediumC.otf');
+  fontFuturaBook = await loadFont('assets/FuturaBookC.otf');
+  fontFuturaDemi = await loadFont('assets/FuturaDemiC.otf');
+  fontFuturaLight = await loadFont('assets/FuturaLightC.otf');
+  fontUrbanic = await loadFont('assets/Urbanic.otf');
+
+  righeDataset = [];
+  let anniTrovati = new Set();
 
   for (let r = 0; r < datiSitoUnesco.getRowCount(); r++) {
-    let codiceArea = datiSitoUnesco.getString(r, 'Region_Code');
-    let categoria  = datiSitoUnesco.getString(r, 'Category');
-    let dangerRaw  = datiSitoUnesco.getString(r, 'Danger');
+    let codiceArea = (datiSitoUnesco.getString(r, 'Region_Code') || '').trim();
+    let categoria = (datiSitoUnesco.getString(r, 'Category') || '').trim();
+    let dangerRaw = datiSitoUnesco.getString(r, 'Danger');
     let inPericolo = dangerRaw && dangerRaw.trim().toUpperCase() === 'TRUE';
 
-  //ciclo per dividere i siti per categorie e per i siti in pericolo
+    let annoRaw = datiSitoUnesco.getString(r, 'Year_Inscription');
+    let annoNum = parseInt(String(annoRaw || '').trim(), 10);
+    let annoVal = Number.isNaN(annoNum) ? null : annoNum;
+
+    if (annoVal !== null) {
+      anniTrovati.add(annoVal);
+    }
+
+    righeDataset.push({
+      codiceArea,
+      categoria,
+      inPericolo,
+      anno: annoVal
+    });
+  }
+
+  if (anniTrovati.size > 0) {
+    anniDisponibili = Array.from(anniTrovati).sort((a, b) => a - b);
+    annoMinimo = anniDisponibili[0];
+    annoMassimo = anniDisponibili[anniDisponibili.length - 1];
+    annoSelezionato = annoMassimo;
+    scrollTimeline = anniDisponibili.length - 1;
+  } else {
+    anniDisponibili = [2026];
+    annoMinimo = 2026;
+    annoMassimo = 2026;
+    annoSelezionato = 2026;
+    scrollTimeline = 0;
+  }
+
+  aggiornaDatiPerAnno(annoSelezionato);
+}
+
+function aggiornaDatiPerAnno(annoLimite) {
   for (let i = 0; i < datiMacro.length; i++) {
-    if (datiMacro[i].code === codiceArea) {
-      if (categoria === 'Cultural') {
-        datiMacro[i].culturali++;
-        if (inPericolo) datiMacro[i].culturaliPericolo++;
-      } else if (categoria === 'Natural') {
-        datiMacro[i].naturali++;
-        if (inPericolo) datiMacro[i].naturaliPericolo++;
-      } else if (categoria === 'Mixed') {
-        datiMacro[i].misti++;
-        if (inPericolo) datiMacro[i].mistiPericolo++;
+    datiMacro[i].culturali = 0;
+    datiMacro[i].naturali = 0;
+    datiMacro[i].misti = 0;
+    datiMacro[i].culturaliPericolo = 0;
+    datiMacro[i].naturaliPericolo = 0;
+    datiMacro[i].mistiPericolo = 0;
+  }
+
+  for (let r = 0; r < righeDataset.length; r++) {
+    let item = righeDataset[r];
+    if (item.anno !== null && item.anno > annoLimite) continue;
+
+    for (let i = 0; i < datiMacro.length; i++) {
+      if (datiMacro[i].code === item.codiceArea) {
+        if (item.categoria === 'Cultural') {
+          datiMacro[i].culturali++;
+          if (item.inPericolo) datiMacro[i].culturaliPericolo++;
+        } else if (item.categoria === 'Natural') {
+          datiMacro[i].naturali++;
+          if (item.inPericolo) datiMacro[i].naturaliPericolo++;
+        } else if (item.categoria === 'Mixed') {
+          datiMacro[i].misti++;
+          if (item.inPericolo) datiMacro[i].mistiPericolo++;
+        }
       }
     }
   }
 }
-}
 
 // AGGIORNAMENTO E RIDIMENSIONAMENTO
 function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
+  resizeCanvas(windowWidth, calcolaAltezzaDisponibile());
   aggiornaCentraggioTempio();
 }
 
 // RIASSUNTO FUNZIONI CHE DISEGNAMO
-function draw () {
-  background (coloreSfondo);
+function draw() {
+  background(coloreSfondo);
 
   areaHover = -1;
   tooltipInfo = null;
-  
+
   // Variabili del Tempio
-    let altezzaFrontone = altezzaTempio * 0.25;
-    let spessoreBase = max(15, altezzaFrontone * 0.190);
-    let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);     
-    let altezzaColonne = altezzaTempio - altezzaFrontone - spessoreBase - distanzaFrontoneColonne;
-    
-    let yInizioColonne = yInizioTempio + altezzaFrontone + distanzaFrontoneColonne;
-    let yInizioBase = yInizioColonne + altezzaColonne;
+  let altezzaFrontone = altezzaTempio * 0.25;
+  let spessoreBase = max(15, altezzaFrontone * 0.190);
+  let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);
+  let altezzaColonne = altezzaTempio - altezzaFrontone - spessoreBase - distanzaFrontoneColonne;
+
+  let yInizioColonne = yInizioTempio + altezzaFrontone + distanzaFrontoneColonne;
+  let yInizioBase = yInizioColonne + altezzaColonne;
+  let yFineBase = yInizioBase + spessoreBase;
 
   // Testi
   disegnaTesti();
 
   // Triangolo in alto
-  disegnaFrontone (
+  disegnaFrontone(
     xInizioTempio,
     yInizioTempio,
     larghezzaTempio,
     altezzaFrontone
   );
 
-  // ultima fascia in basso
-  disegnaBase (
+  // Ultima fascia in basso
+  disegnaBase(
     xInizioTempio,
     yInizioBase,
     larghezzaTempio,
     spessoreBase
   );
 
-  // Dentro c'è la funzione che crea la singola colonna
-  disegnaColonne (
+  // Scala di riferimento a sinistra
+  disegnaScalaSinistra(
+    xInizioTempio,
+    yInizioColonne,
+    larghezzaTempio,
+    altezzaColonne,
+    yInizioBase
+  );
+
+  // Colonne del tempio
+  disegnaColonne(
     xInizioTempio,
     yInizioColonne,
     larghezzaTempio,
@@ -147,21 +224,13 @@ function draw () {
     spessoreBase
   );
 
-  // finestre dei valori al passaggio del mouse sulle barre
-  if (tooltipInfo !==null) {
+  // Linea del tempo in basso sotto la base del tempio
+  disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio);
+
+  // Finestre dei valori al passaggio del mouse sulle barre
+  if (tooltipInfo !== null) {
     disegnaTooltip(tooltipInfo);
   }
-  
-  // Scala di riferimento a destra
-  disegnaScalaDestra(
-    xInizioTempio,
-    yInizioColonne,
-    larghezzaTempio,
-    altezzaColonne,
-    yInizioBase,
-    spessoreBase
-  );
-
 }
 
 // TESTI DI IMPAGINAZIONE 
@@ -181,9 +250,9 @@ function disegnaTesti() {
 
     // Titolo principale
     textFont(fontUrbanic);
-    fill('white');
+    fill(coloreTesto);
     textSize(60);
-    text('VULNERABLE LEGACY'.toUpperCase(), xTitolo, yTitolo + 15);
+    text('FRAGILE PILLARS'.toUpperCase(), xTitolo, yTitolo + 15);
 
     // Sottotitolo che chiarisce la rarità e l'importanza dei siti in pericolo
     textFont(fontFuturaBook);
@@ -193,64 +262,259 @@ function disegnaTesti() {
   pop();
 }
 
-// SCALA QUANTITÀ A DESTRA DEL TEMPIO
-function disegnaScalaDestra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, spessoreBase) {
+// SCALA QUANTITÀ A SINISTRA DEL TEMPIO 
+function disegnaScalaSinistra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase) {
   push();
-    let valoreMax = 500;
-    let steps = [100, 200, 300, 400, 500];
+    let valoreMax = 450;
+    let steps = [50, 100, 200, 300, 400, 450];
 
-    // Stessa logica di altezza utile usata dentro disegnaColonna per le barre
-    let altezzaTotale = max(80, altezzaColonne);
+    // Stesse proporzioni di disegnaColonna per allineare perfettamente gli step alle barre
+    let altezzaTotale = max(80, yInizioBase - yInizioColonne);
     let altezzaCapitello = altezzaTotale * 0.105;
     let altezzaPiede = altezzaTotale * 0.063;
     let distanzaPiedeBase = max(4, altezzaTotale * 0.02);
+    let distanzaFrontoneColonne = max(4, altezzaTotale * 0.02);
+    let spazioStacco = max(1.5, altezzaCapitello * 0.06);
+
     let yInizioFusto = altezzaCapitello + 10;
     let yFineFusto = altezzaTotale - distanzaPiedeBase - altezzaPiede;
 
-    let altezzaCapitelloGlobale = (yInizioBase - yInizioColonne) * 0.105;
-    let spazioStacco = max(1.5, altezzaCapitelloGlobale * 0.06);
-    let altezzaMaxBarre = max(10, (yFineFusto + 3) - (yInizioFusto + spazioStacco));
+    let yAbacoAlto = distanzaFrontoneColonne;
+    let hAbacoAlto = altezzaCapitello * 0.24;
+    let yAbacoBasso = yAbacoAlto + hAbacoAlto + spazioStacco;
+    let hAbacoBasso = altezzaCapitello * 0.24;
+    let hCollarino = altezzaCapitello * 0.12;
+    let yCorpo = yAbacoBasso + hAbacoBasso + spazioStacco;
+    let yFineCorpo = max(yCorpo + 16, yInizioFusto - hCollarino);
+    let yCollarino = yFineCorpo + spazioStacco;
+    let yInizioLinee = yCollarino + hCollarino + 1;
 
-    // Base verticale delle barre (yFineFusto + 4 in coordinate locali della colonna)
-    let yZeroLocale = yFineFusto + 4;
-    let yZeroSchermo = yInizioColonne + yZeroLocale;
+    let altezzaMaxBarre = max(10, (yFineFusto + 3) - yInizioLinee);
+    let yZeroSchermo = yInizioColonne + (yFineFusto + 4);
 
-    // Posizionamento a destra del tempio
-    let xInizioScala = xInizioTempio + larghezzaTempio + 14;
-    let xFineLinea = min(width - 20, xInizioScala + max(42, larghezzaTempio * 0.055));
+    textFont(fontFuturaLight);
+    textSize(max(11, larghezzaTempio * 0.012));
+    textAlign(RIGHT, CENTER);
 
-    // Se non c'è abbastanza spazio a destra sullo schermo, evita di disegnare fuori canvas
-    if (xInizioScala + 24 < width) {
+    let larghezzaNumero = textWidth('500');
+    let sporgenzaSinistra = max(24, larghezzaTempio * 0.035);
+    let gapTestoLinea = 8;
+
+    // La linea parte poco prima del tempio e arriva fino al suo bordo destro
+    let xInizioLinea = xInizioTempio - sporgenzaSinistra;
+    let xFineLinea = xInizioTempio + larghezzaTempio;
+    let xBordoDestroTesto = xInizioLinea - gapTestoLinea;
+
+    if (xBordoDestroTesto - larghezzaNumero >= 12) {
       let colTratto = color(coloreTempioChiaro);
-      colTratto.setAlpha(135); // tratto leggero e discreto
+      colTratto.setAlpha(95); // leggera sullo sfondo per non disturbare le barre
 
       let colTesto = color(coloreTempioChiaro);
-      colTesto.setAlpha(215);
-
-      stroke(colTratto);
-      strokeWeight(1);
-
-      textFont(fontFuturaLight);
-      textSize(max(10, larghezzaTempio * 0.011));
-      textAlign(LEFT, CENTER);
+      colTesto.setAlpha(235);
 
       for (let s = 0; s < steps.length; s++) {
         let val = steps[s];
         let hStep = map(val, 0, valoreMax, 0, altezzaMaxBarre);
         let yStep = yZeroSchermo - hStep;
 
-        // Linea orizzontale leggera
+        // Linea orizzontale su tutta la larghezza del tempio
         stroke(colTratto);
         strokeWeight(1);
-        line(xInizioScala, yStep, xFineLinea, yStep);
+        line(xInizioLinea, yStep, xFineLinea, yStep);
 
-        // Etichetta numerica in Futura Light
+        // Numero a sinistra in Futura Light
         noStroke();
         fill(colTesto);
-        text(val, xFineLinea + 8, yStep - 1);
+        text(val, xBordoDestroTesto, yStep - 1);
       }
     }
   pop();
+}
+// Variabile di appoggio per rendere lo scorrimento fluido (bersaglio verso cui tende scrollTimeline)
+let targetScrollTimeline = null;
+
+function disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio) {
+  push();
+    timelineBounds = null;
+
+    // Se non ci sono anni caricati dal dataset, non disegniamo nulla
+    if (!anniDisponibili || anniDisponibili.length === 0) {
+      pop();
+      return;
+    }
+    let maxIndice = anniDisponibili.length - 1;
+
+    // Allineiamo la larghezza della timeline alla scala a sinistra fino al bordo destro del tempio
+    let xSinistra = xInizioTempio;
+    let xDestra = xInizioTempio + larghezzaTempio;
+    let larghezzaLinea = max(120, xDestra - xSinistra);
+    let xCentro = (xSinistra + xDestra) / 2;
+
+    // Posizione verticale della linea e dei numeri degli anni sotto la base del tempio
+    let yLinea = yFineBase + 46;
+    let yNumeri = yLinea - 14;
+
+    // Area sensibile allo scrolling più ampia
+    let margineOrizzontaleScroll = 50;
+    let margineSopraScroll = 50;
+    let margineSottoScroll = 50;
+
+    let sopraTimeline =
+      mouseX >= xSinistra - margineOrizzontaleScroll &&
+      mouseX <= xDestra + margineOrizzontaleScroll &&
+      mouseY >= yNumeri - margineSopraScroll &&
+      mouseY <= yLinea + margineSottoScroll;
+
+    // Salviamo le misure per usarle negli eventi del mouse
+    timelineBounds = {
+      xSinistra,
+      xDestra,
+      yNumeri,
+      yLinea,
+      sopraTimeline
+    };
+
+    // Inizializziamo il valore bersaglio la prima volta
+    if (targetScrollTimeline === null) {
+      targetScrollTimeline = scrollTimeline;
+    }
+    targetScrollTimeline = constrain(targetScrollTimeline, 0, maxIndice);
+
+    // Se NON stai trascinando con il mouse, agganciamo dolcemente al numero d'anno intero più vicino
+    if (!trascinandoTimeline && maxIndice > 0) {
+      let annoPiùVicino = round(targetScrollTimeline);
+      targetScrollTimeline = lerp(targetScrollTimeline, annoPiùVicino, 0.14);
+    }
+
+    // Facciamo avanzare scrollTimeline verso targetScrollTimeline per un movimento morbido
+    scrollTimeline = lerp(scrollTimeline, targetScrollTimeline, 0.28);
+    if (abs(scrollTimeline - targetScrollTimeline) < 0.001) {
+      scrollTimeline = targetScrollTimeline;
+    }
+    scrollTimeline = constrain(scrollTimeline, 0, maxIndice);
+
+    // Troviamo l'indice e l'anno attualmente al centro
+    let indiceCentrale = constrain(round(scrollTimeline), 0, maxIndice);
+    let annoAttivo = anniDisponibili[indiceCentrale];
+
+    // Aggiorniamo i conteggi del tempio solo quando cambia davvero l'anno attivo
+    if (annoAttivo !== annoSelezionato) {
+      annoSelezionato = annoAttivo;
+      aggiornaDatiPerAnno(annoSelezionato);
+    }
+
+    // Disegniamo la linea orizzontale principale
+    let colLinea = color(coloreTempioChiaro);
+    colLinea.setAlpha(150);
+    stroke(colLinea);
+    strokeWeight(1.2);
+    line(xSinistra, yLinea, xDestra, yLinea);
+
+    // Ritagliamo l'area dei numeri così gli anni che escono ai lati non invadono il resto
+    drawingContext.save();
+    drawingContext.beginPath();
+    drawingContext.rect(xSinistra - 16, yNumeri - 26, larghezzaLinea + 32, 46);
+    drawingContext.clip();
+
+    // Distanza in pixel tra un anno e il successivo
+    let passoPx = max(58, larghezzaTempio * 0.072);
+    textAlign(CENTER, CENTER);
+
+    for (let i = 0; i < anniDisponibili.length; i++) {
+      let anno = anniDisponibili[i];
+
+      // Calcoliamo dove si trova questo anno rispetto al centro della timeline
+      let xAnno = xCentro + (i - scrollTimeline) * passoPx;
+
+      // Saltiamo gli anni troppo lontani fuori schermo per risparmiare disegno
+      if (xAnno < xSinistra - 50 || xAnno > xDestra + 50) continue;
+
+      let distanzaDalCentro = abs(i - scrollTimeline);
+      let attivo = i === indiceCentrale && distanzaDalCentro < 0.55;
+
+      // Gli anni vicini al centro sono più visibili, quelli lontani sfumano
+      let alphaAnno = constrain(map(distanzaDalCentro, 0, 5, 255, 40), 25, 255);
+
+      let colAnno = color(attivo ? '#FFFFFF' : coloreTempioChiaro);
+      colAnno.setAlpha(alphaAnno);
+
+      noStroke();
+      textFont(attivo ? fontFuturaDemi : fontFuturaLight);
+      textSize(attivo ? max(15, larghezzaTempio * 0.016) : max(12, larghezzaTempio * 0.012));
+      fill(colAnno);
+      text(anno, xAnno, yNumeri);
+    }
+
+    drawingContext.restore();
+
+    // Piccola tacca bianca sotto la linea al centro per indicare l'anno selezionato
+    let colIndicatore = color('#FFFFFF');
+    colIndicatore.setAlpha(210);
+    stroke(colIndicatore);
+    strokeWeight(1.5);
+    line(xCentro - 12, yLinea, xCentro + 12, yLinea);
+  pop();
+}
+
+function mousePressed() {
+  // 1. Se premi dentro la fascia ampia della timeline, inizi il trascinamento orizzontale
+  if (timelineBounds && timelineBounds.sopraTimeline) {
+    trascinandoTimeline = true;
+    ultimoMouseXTimeline = mouseX;
+    if (targetScrollTimeline === null) {
+      targetScrollTimeline = scrollTimeline;
+    }
+    return;
+  }
+
+  // 2. Altrimenti, se sei sopra una colonna del tempio, apri la vista meso della regione
+  if (areaHover !== -1) {
+    let codiceScelto = datiMacro[areaHover].code;
+    window.location.href = 'meso.html?area=' + encodeURIComponent(codiceScelto);
+  }
+}
+
+function mouseDragged() {
+  // Sposta il bersaglio degli anni in base a quanti pixel hai trascinato orizzontalmente
+  if (trascinandoTimeline && anniDisponibili.length > 1) {
+    let deltaX = mouseX - ultimoMouseXTimeline;
+    ultimoMouseXTimeline = mouseX;
+
+    let passoPx = max(58, (larghezzaTempio || 1000) * 0.072);
+    let maxIndice = anniDisponibili.length - 1;
+
+    if (targetScrollTimeline === null) {
+      targetScrollTimeline = scrollTimeline;
+    }
+
+    // Trascinare a destra riduce l'indice (anni precedenti), a sinistra lo aumenta (anni recenti)
+    targetScrollTimeline = constrain(targetScrollTimeline - deltaX / passoPx, 0, maxIndice);
+    scrollTimeline = targetScrollTimeline;
+  }
+}
+
+function mouseReleased() {
+  // Rilascia il trascinamento; nel prossimo draw() l'anno si allineerà dolcemente
+  trascinandoTimeline = false;
+}
+
+function mouseWheel(event) {
+  // Se usi la rotellina o il trackpad sull'area della timeline, sposti gli anni
+  if (timelineBounds && timelineBounds.sopraTimeline && anniDisponibili.length > 1) {
+    let maxIndice = anniDisponibili.length - 1;
+    if (targetScrollTimeline === null) {
+      targetScrollTimeline = scrollTimeline;
+    }
+
+    // Supporta sia rotelline a scatti sia scorrimento leggero da trackpad
+    let direzione = Math.sign(event.delta);
+    let passo = constrain(abs(event.delta) / 50, 0.35, 2.2) * direzione;
+
+    targetScrollTimeline = constrain(targetScrollTimeline + passo, 0, maxIndice);
+
+    // Blocca lo scroll verticale della pagina mentre regoli l'anno
+    return false;
+  }
 }
 
 // 1. DISEGNA FRONTONE
@@ -596,7 +860,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
 
           if (barraSottoMouse) {
             noFill();
-            stroke('#FDF0D6');
+            stroke(coloreTesto);
             strokeWeight(1.5);
             rect(xBarra, yCimaTotale, larghezzaBarra, yFondoTotale - yCimaTotale, rCimaFisso, rCimaFisso, 0, 0);
             noStroke();
@@ -679,10 +943,10 @@ function disegnaTooltip(info) {
     let bgCol = color(10, 15, 22);
     bgCol.setAlpha(232);
 
-    let borderCol = color('#FDF0D6');
+    let borderCol = color(coloreTesto);
     borderCol.setAlpha(72);
 
-    let dividerCol = color('#FDF0D6');
+    let dividerCol = color(coloreTesto);
     dividerCol.setAlpha(35);
 
     fill(bgCol);
@@ -704,7 +968,7 @@ function disegnaTooltip(info) {
     circle(boxX + 21, boxY + 39, 8);
 
     textFont(fontFuturaDemi);
-    fill('#FFFFFF');
+    fill(coloreTesto);
     textSize(13.5);
     let titoloSezione = (info.area + ' · ' + info.categoria).toUpperCase();
     text(titoloSezione, boxX + 34, boxY + 31);
@@ -723,7 +987,7 @@ function disegnaTooltip(info) {
 
     // Valore numerico grande + "total sites"
     textFont(fontFuturaBold);
-    fill('#FFFFFF');
+    fill(coloreTesto);
     textSize(30);
     let strTotale = str(info.totale);
     text(strTotale, boxX + 16, boxY + 82);
