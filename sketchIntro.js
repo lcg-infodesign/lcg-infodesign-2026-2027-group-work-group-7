@@ -667,7 +667,7 @@ function disegnaPulsanteStileIntro(x, y, w, h, testo, alpha, isHover) {
   push();
     let aNorm = alpha / 255;
 
-    let cBordo = color(isHover ? '#FDF0D6' : coloreTempioChiaro);
+    let cBordo = color(isHover ? coloreTesto : coloreTempioChiaro);
     cBordo.setAlpha(alpha);
     stroke(cBordo);
     strokeWeight(1.5);
@@ -678,7 +678,7 @@ function disegnaPulsanteStileIntro(x, y, w, h, testo, alpha, isHover) {
     rect(x, y, w, h, h / 2);
 
     noStroke();
-    let cTesto = color(isHover ? '#FDF0D6' : coloreTesto);
+    let cTesto = color(isHover ? coloreTesto : coloreTesto);
     cTesto.setAlpha(alpha);
     fill(cTesto);
     textFont(fontFuturaBook);
