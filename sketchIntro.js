@@ -8,8 +8,14 @@ let colNaturali  = "#B8DD62";
 let colMisti     = "#65DAE3";
 let colPericolo  = "#ff1500";
 
-let fontFutura;
-let datiSitoUnesco;
+//Variabili dati
+  let fontFuturaBold;
+  let fontFuturaMedium;
+  let fontFuturaDemi;
+  let fontFuturaBook;
+  let fontFuturaLight;
+  let fontUrbanic;
+  let datiSitoUnesco;
 
 // Contatori reali dal CSV
 let totaleSiti = 0;
@@ -39,8 +45,13 @@ let btnScopri = { x: 0, y: 0, w: 195, h: 42, hover: false, attivo: false };
 async function setup() {
   createCanvas(windowWidth, windowHeight);
 
-  fontFutura = await loadFont('assets/Futura Bold.otf');
-  textFont(fontFutura);
+  // Caricamento FONT:
+  fontFuturaBold = await loadFont ('assets/FuturaBold.otf');
+  fontFuturaMedium = await loadFont ('assets/FuturaMediumC.otf');
+  fontFuturaBook = await loadFont ('assets/FuturaBookC.otf');
+  fontFuturaDemi = await loadFont ('assets/FuturaDemiC.otf');
+  fontFuturaLight = await loadFont ('assets/FuturaLightC.otf');
+  fontUrbanic = await loadFont ('assets/Urbanic.otf');
 
   datiSitoUnesco = await loadTable('assets/dataset.csv', ',', 'header');
 
@@ -161,6 +172,7 @@ function disegnaHeroTempio(alpha) {
     let cTitolo = color(coloreTesto);
     cTitolo.setAlpha(alpha);
     fill(cTitolo);
+    textFont(fontUrbanic);
     textAlign(CENTER, CENTER);
     textSize(min(68, width * 0.068));
     text("FRAGILE PILLARS", width / 2, height / 2);
@@ -169,6 +181,7 @@ function disegnaHeroTempio(alpha) {
     let cHint = color('#94A3B8');
     cHint.setAlpha(alpha * 0.75);
     fill(cHint);
+    textFont(fontFuturaBook);
     textSize(11);
     text("SCROLL  ↓", width / 2, height - 36);
   pop();
@@ -319,6 +332,7 @@ function disegnaGraficoCategorie(prog, alpha) {
     let cCrema = color(coloreTesto);
     cCrema.setAlpha(alpha);
     fill(cCrema);
+    textFont(fontFuturaDemi);
     textAlign(CENTER, CENTER);
     textSize(min(36, width * 0.032));
     text(round(totaleSiti * prog) + " SITES WORLDWIDE", cx, yTitolo);
@@ -339,6 +353,7 @@ function disegnaGraficoCategorie(prog, alpha) {
       let perc = ((categorie[i].val / (totaleSiti || 1)) * 100).toFixed(1);
 
       fill(cCrema);
+      textFont(fontFuturaDemi);
       textAlign(LEFT, CENTER);
       textSize(14);
       text(categorie[i].nome, startX, yRiga);
@@ -346,6 +361,7 @@ function disegnaGraficoCategorie(prog, alpha) {
       let cCat = color(categorie[i].col);
       cCat.setAlpha(alpha);
       fill(cCat);
+      textFont(fontFuturaDemi);
       textAlign(RIGHT, CENTER);
       textSize(18);
       text(valCorrente + "  (" + perc + "%)", startX + maxBarW, yRiga);
@@ -394,6 +410,7 @@ function disegnaGraficoPericolo(prog, alpha) {
 
     fill(255, 21, 0, alpha);
     textAlign(CENTER, CENTER);
+    textFont(fontFuturaDemi);
     textSize(min(40, width * 0.038));
     text(round(totPericolo * prog) + " SITES IN DANGER  (" + perc + "%)", cx, yTop);
 
@@ -401,6 +418,7 @@ function disegnaGraficoPericolo(prog, alpha) {
     let cCrema = color(coloreTesto);
     cCrema.setAlpha(alpha * 0.85);
     fill(cCrema);
+    textFont(fontFuturaDemi);
     textSize(14);
     text("OUT OF " + totaleSiti + " TOTAL SITES WORLDWIDE", cx, cy + raggioTotale + 44);
   pop();
@@ -444,6 +462,7 @@ function disegnaParagrafoCentrato(righe, prog, alphaMax, yCentro) {
     let yStart = yCentro - altezzaTotale / 2;
 
     textSize(sizeTesto);
+    textFont(fontFuturaBook);
     textAlign(LEFT, CENTER);
     noStroke();
 
@@ -503,6 +522,7 @@ function disegnaPulsanteStileIntro(x, y, w, h, testo, alpha, isHover) {
     let cTesto = color(isHover ? colCulturali : coloreTesto);
     cTesto.setAlpha(alpha);
     fill(cTesto);
+    textFont(fontFuturaBook);
     textAlign(CENTER, CENTER);
     textSize(11);
     text(testo, x + w / 2, y + h / 2);
