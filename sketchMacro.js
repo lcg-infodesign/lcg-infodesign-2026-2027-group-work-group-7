@@ -15,6 +15,7 @@
       let coloreSfondo = "#101524";
       let coloreTempioChiaro = "#324e70";
       let coloreTempioScuro = "#101524";
+      let coloreTesto = "#FDF0D6";
     
     //Variabili dati
       let fontFuturaBold;
@@ -249,9 +250,9 @@ function disegnaTesti() {
 
     // Titolo principale
     textFont(fontUrbanic);
-    fill('white');
+    fill(coloreTesto);
     textSize(60);
-    text('VULNERABLE LEGACY'.toUpperCase(), xTitolo, yTitolo + 15);
+    text('FRAGILE PILLARS'.toUpperCase(), xTitolo, yTitolo + 15);
 
     // Sottotitolo che chiarisce la rarità e l'importanza dei siti in pericolo
     textFont(fontFuturaBook);
@@ -859,7 +860,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
 
           if (barraSottoMouse) {
             noFill();
-            stroke('#FDF0D6');
+            stroke(coloreTesto);
             strokeWeight(1.5);
             rect(xBarra, yCimaTotale, larghezzaBarra, yFondoTotale - yCimaTotale, rCimaFisso, rCimaFisso, 0, 0);
             noStroke();
@@ -942,10 +943,10 @@ function disegnaTooltip(info) {
     let bgCol = color(10, 15, 22);
     bgCol.setAlpha(232);
 
-    let borderCol = color('#FDF0D6');
+    let borderCol = color(coloreTesto);
     borderCol.setAlpha(72);
 
-    let dividerCol = color('#FDF0D6');
+    let dividerCol = color(coloreTesto);
     dividerCol.setAlpha(35);
 
     fill(bgCol);
@@ -967,7 +968,7 @@ function disegnaTooltip(info) {
     circle(boxX + 21, boxY + 39, 8);
 
     textFont(fontFuturaDemi);
-    fill('#FFFFFF');
+    fill(coloreTesto);
     textSize(13.5);
     let titoloSezione = (info.area + ' · ' + info.categoria).toUpperCase();
     text(titoloSezione, boxX + 34, boxY + 31);
@@ -986,7 +987,7 @@ function disegnaTooltip(info) {
 
     // Valore numerico grande + "total sites"
     textFont(fontFuturaBold);
-    fill('#FFFFFF');
+    fill(coloreTesto);
     textSize(30);
     let strTotale = str(info.totale);
     text(strTotale, boxX + 16, boxY + 82);
