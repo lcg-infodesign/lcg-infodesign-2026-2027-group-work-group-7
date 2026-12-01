@@ -1,6 +1,6 @@
 // 1. VARIABILI GLOBALI
-let coloreSfondo = "#0B2545";
-let coloreTempioChiaro = "#3b587b";
+let coloreSfondo = "#101524";
+let coloreTempioChiaro = "#324e70";
 let coloreTesto = "#FDF0D6";
 
 let colCulturali = "#EBBF44";
@@ -150,7 +150,6 @@ function disegnaAtmosfera(intensitaRosso) {
 }
 
 
-// 5. TAPPA 0: TEMPIO GRANDE SOTTO + "FRAGILE PILLARS" AL CENTRO
 function disegnaHeroTempio(alpha) {
   push();
     let scala = map(scrollAttuale, 0, 0.5, 1.0, 1.05, true);
@@ -158,14 +157,30 @@ function disegnaHeroTempio(alpha) {
     scale(scala);
     translate(-width / 2, -height / 2);
 
+    // Stesse identiche proporzioni e margini di aggiornaCentraggioTempio() della Macro
+    let margineMinimo = 20;
     let rapporto = 1300 / 800;
-    let wTempio = min(width * 0.86, (height * 0.86) * rapporto);
-    let hTempio = wTempio / rapporto;
-    let xTempio = (width - wTempio) / 2;
-    let yTempio = (height - hTempio) / 2;
+    let dispW = max(240, width - margineMinimo * 2);
+    let dispH = max(200, height - margineMinimo * 2);
 
-    // Architettura del tempio senza poligoni sovrapposti
-    disegnaArchitetturaTempio(xTempio, yTempio, wTempio, hTempio, alpha);
+    let larghezzaTempio = min(1000, dispW, dispH * rapporto);
+    let altezzaTempio = larghezzaTempio / rapporto;
+    let xInizioTempio = (width - larghezzaTempio) / 2;
+    let yInizioTempio = (height - altezzaTempio) / 2;
+
+    // Variabili verticali del Tempio (identiche alla Macro)
+    let altezzaFrontone = altezzaTempio * 0.25;
+    let spessoreBase = max(15, altezzaFrontone * 0.190);
+    let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);
+    let altezzaColonne = altezzaTempio - altezzaFrontone - spessoreBase - distanzaFrontoneColonne;
+
+    let yInizioColonne = yInizioTempio + altezzaFrontone + distanzaFrontoneColonne;
+    let yInizioBase = yInizioColonne + altezzaColonne;
+
+    // Disegna le 3 parti del tempio
+    disegnaFrontone(xInizioTempio, yInizioTempio, larghezzaTempio, altezzaFrontone, alpha);
+    disegnaBase(xInizioTempio, yInizioBase, larghezzaTempio, spessoreBase, alpha);
+    disegnaColonne(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, spessoreBase, alpha);
 
     // Titolo centrato
     noStroke();
@@ -174,8 +189,8 @@ function disegnaHeroTempio(alpha) {
     fill(cTitolo);
     textFont(fontUrbanic);
     textAlign(CENTER, CENTER);
-    textSize(min(68, width * 0.068));
-    text("FRAGILE PILLARS", width / 2, height / 2);
+    textSize(min(500, width * 0.2));
+    text("FRAGILE PILLARS", width / 2, height / 1.72);
 
     // Invito discreto allo scroll
     let cHint = color('#94A3B8');
@@ -187,100 +202,242 @@ function disegnaHeroTempio(alpha) {
   pop();
 }
 
-function disegnaArchitetturaTempio(xInizio, yInizio, larghezza, altezza, alpha) {
+// 1. DISEGNA FRONTONE (identico alla Macro)
+function disegnaFrontone(xInizioTempio, yInizioTempio, larghezzaTempio, altezzaFrontone, alpha) {
   push();
     noStroke();
-    // Colore pre-miscelato sullo sfondo per evitare trasparenze sovrapposte
-    let cTempio = lerpColor(color(coloreSfondo), color(coloreTempioChiaro), 0.38);
-    cTempio.setAlpha(alpha);
+    // Colore attenuato ma opaco (a = 255 a riposo) così i tagli non mostrano trasparenze sovrapposte
+    let colTempio = lerpColor(color(coloreSfondo), color(coloreTempioChiaro), 0.45);
+    colTempio.setAlpha(alpha);
 
-    let hFrontone = altezza * 0.25;
-    let spessoreBase = max(14, altezza * 0.03);
-    let distFrontoneCol = max(6, altezza * 0.0125);
+    let colBg = color(coloreSfondo);
+    colBg.setAlpha(alpha);
 
-    // 1. FRONTONE (due falde simmetriche che si incontrano esattamente al centro)
-    let xCentro = xInizio + larghezza / 2;
-    let halfW = larghezza / 2;
-    let angoloRad = radians(12);
-    let dy = halfW * tan(angoloRad);
-    let spessoreFascia = max(10, hFrontone * 0.125);
-    let spessoreVert = spessoreFascia / cos(angoloRad);
-    let distFasce = hFrontone * 0.225;
+    fill(colTempio);
 
-    fill(cTempio);
-    for (let f = 0; f < 2; f++) {
-      let yApexTop = yInizio + f * distFasce;
-      let yApexBot = yApexTop + spessoreVert;
-      let yEaveTop = yApexTop + dy;
-      let yEaveBot = yApexBot + dy;
+    let xCentro = xInizioTempio + larghezzaTempio / 2;
+    let angoloGradi = 12;
+    let angoloRad = radians(angoloGradi);
 
-      // Falda sinistra (termina esattamente a xCentro)
-      quad(
-        xInizio, yEaveTop,
-        xCentro, yApexTop,
-        xCentro, yApexBot,
-        xInizio, yEaveBot
-      );
+    let spessoreFascia = max(10, altezzaFrontone * 0.125);
+    let distanzaTraFasce = altezzaFrontone * 0.225;
+    let lunghezzaBraccio = (larghezzaTempio / 2) / cos(angoloRad);
 
-      // Falda destra (inizia esattamente a xCentro)
-      quad(
-        xCentro, yApexTop,
-        xInizio + larghezza, yEaveTop,
-        xInizio + larghezza, yEaveBot,
-        xCentro, yApexBot
-      );
-    }
+    let yPunta1 = yInizioTempio;
+    let yPunta2 = yPunta1 + distanzaTraFasce;
 
-    // Architrave orizzontale posizionato subito sotto le falde senza sovrapporsi
-    let yArchitraveTop = max(yInizio + hFrontone - spessoreFascia * 0.5, yInizio + distFasce + spessoreVert + dy + 2);
-    rect(xInizio + 5, yArchitraveTop, larghezza - 10, spessoreFascia);
+    // FASCIA SUPERIORE
+    push();
+      translate(xCentro, yPunta1);
+      rotate(-angoloRad);
+      rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia);
+    pop();
+    push();
+      translate(xCentro, yPunta1);
+      rotate(angoloRad);
+      rect(0, 0, lunghezzaBraccio, spessoreFascia);
+    pop();
 
-    // 2. LE 6 COLONNE
-    let yColonne = yArchitraveTop + spessoreFascia + distFrontoneCol;
-    let yBase = yInizio + altezza - spessoreBase;
-    let hColonne = yBase - yColonne;
+    // FASCIA INFERIORE
+    push();
+      translate(xCentro, yPunta2);
+      rotate(-angoloRad);
+      rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia);
+    pop();
+    push();
+      translate(xCentro, yPunta2);
+      rotate(angoloRad);
+      rect(0, 0, lunghezzaBraccio, spessoreFascia);
+    pop();
 
-    let numCol = 6;
-    let wCol = larghezza * (160 / 1300);
-    let margine = larghezza * (20 / 1300);
-    let spazioDisp = max(0, (larghezza - 2 * margine) - numCol * wCol);
-    let distCol = spazioDisp / (numCol - 1);
+    // Taglio orizzontale
+    let spostamentoTaglioOrizzontale = altezzaFrontone * 0.60;
+    let yTaglioOrizzontale = yPunta2 + spostamentoTaglioOrizzontale;
+    fill(colBg);
+    rect(xInizioTempio, yTaglioOrizzontale, larghezzaTempio, altezzaFrontone);
 
-    for (let i = 0; i < numCol; i++) {
-      let xColCentro = (xInizio + margine) + i * (wCol + distCol) + wCol / 2;
+    // FASCIA ORIZZONTALE
+    fill(colTempio);
+    push();
+      rectMode(CENTER);
+      translate(xCentro, yPunta1 + altezzaFrontone);
+      rect(0, 0, larghezzaTempio - 10, spessoreFascia);
+    pop();
+  pop();
+}
+
+// 2. IMPOSTA LA DISPOSIZIONE DELLE 5 COLONNE (identica alla Macro)
+function disegnaColonne(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, spessoreBase, alpha) {
+  push();
+    noStroke();
+
+    let numeroColonne = 5;
+    let larghezzaColonna = larghezzaTempio * (175 / 1300);
+    let margineLato = larghezzaTempio * (35 / 1300);
+
+    let larghezzaUtileColonne = max(0, larghezzaTempio - 2 * margineLato);
+    let spazioTotaleColonne = numeroColonne * larghezzaColonna;
+    let spazioResiduoTotale = max(0, larghezzaUtileColonne - spazioTotaleColonne);
+    let distanzaTraColonne = spazioResiduoTotale / (numeroColonne - 1);
+
+    for (let i = 0; i < numeroColonne; i++) {
+      let xColSinistra = (xInizioTempio + margineLato) + i * (larghezzaColonna + distanzaTraColonne);
+      let xCentroColonna = xColSinistra + larghezzaColonna / 2;
+
       push();
-        translate(xColCentro, yColonne);
-        let hCap = hColonne * 0.105;
-        let hPiede = hColonne * 0.063;
-        let wCap = wCol * 1.1;
-        let yInizioFusto = hCap + 8;
-        let yFineFusto = hColonne - max(4, hColonne * 0.02) - hPiede;
-
-        noStroke();
-        fill(cTempio);
-        rect(-wCap * 0.45, 4, wCap * 0.90, hCap * 0.24);
-        rect(-wCap * 0.48, 4 + hCap * 0.30, wCap * 0.96, hCap * 0.24);
-        rect(-wCol * 0.32, 4 + hCap * 0.60, wCol * 0.64, hCap * 0.32);
-
-        stroke(cTempio);
-        strokeWeight(max(1.5, wCol * 0.018));
-        let wLinee = wCol / 2;
-        for (let j = 0; j < 6; j++) {
-          let xl = -wLinee / 2 + j * (wLinee / 5);
-          line(xl, yInizioFusto, xl, yFineFusto);
-        }
-
-        noStroke();
-        fill(cTempio);
-        rect(-wCol * 0.30, yFineFusto + 3, wCol * 0.60, hPiede * 0.35);
-        rect(-wCap * 0.42, yFineFusto + 3 + hPiede * 0.45, wCap * 0.84, hPiede * 0.45);
+        translate(xCentroColonna, yInizioColonne);
+        disegnaColonna(larghezzaColonna, altezzaColonne, yInizioBase - yInizioColonne, alpha);
       pop();
     }
+  pop();
+}
 
-    // 3. BASE
+// 3. DISEGNA LA SINGOLA COLONNA (capitello, fusto e piede identici alla Macro, senza barre dati)
+function disegnaColonna(larghezzaColonna, altezzaColonne, altezzaDisponibile, alpha) {
+  push();
+    rectMode(CORNER);
     noStroke();
-    fill(cTempio);
-    rect(xInizio, yBase, larghezza, spessoreBase);
+
+    let colTempio = lerpColor(color(coloreSfondo), color(coloreTempioChiaro), 0.45);
+    colTempio.setAlpha(alpha);
+
+    let colBg = color(coloreSfondo);
+    colBg.setAlpha(alpha);
+
+    let altezzaTotale = max(80, altezzaDisponibile);
+    let altezzaCapitello = altezzaTotale * 0.105;
+    let altezzaPiede = altezzaTotale * 0.063;
+    let distanzaPiedeBase = max(4, altezzaTotale * 0.02);
+    let distanzaFrontoneColonne = max(4, altezzaTotale * 0.02);
+
+    let larghezzaCapitello = larghezzaColonna * 1.1;
+    let yInizioFusto = altezzaCapitello + 10;
+    let yFineFusto = altezzaTotale - distanzaPiedeBase - altezzaPiede;
+
+    // 3.1 CAPITELLO COLONNA
+    push();
+      noStroke();
+      fill(colTempio);
+
+      // abacoAlto
+      let hAbacoAlto = altezzaCapitello * 0.24;
+      let wAltoSopra = larghezzaCapitello * 0.88;
+      let wAltoSotto = larghezzaCapitello * 0.96;
+      let yAbacoAlto = distanzaFrontoneColonne;
+
+      quad(
+        -wAltoSopra / 2, yAbacoAlto,
+         wAltoSopra / 2, yAbacoAlto,
+         wAltoSotto / 2, yAbacoAlto + hAbacoAlto,
+        -wAltoSotto / 2, yAbacoAlto + hAbacoAlto
+      );
+
+      // abacoBasso
+      let spazioStacco = max(1.5, altezzaCapitello * 0.06);
+      let yAbacoBasso = yAbacoAlto + hAbacoAlto + spazioStacco;
+      let hAbacoBasso = altezzaCapitello * 0.24;
+      let wBassoSopra = larghezzaCapitello * 0.96;
+      let wBassoSotto = larghezzaCapitello * 0.88;
+
+      quad(
+        -wBassoSopra / 2, yAbacoBasso,
+         wBassoSopra / 2, yAbacoBasso,
+         wBassoSotto / 2, yAbacoBasso + hAbacoBasso,
+        -wBassoSotto / 2, yAbacoBasso + hAbacoBasso
+      );
+
+      // Corpo curvilineo
+      let hCollarino = altezzaCapitello * 0.12;
+      let yCorpo = yAbacoBasso + hAbacoBasso + spazioStacco;
+      let yFineCorpo = max(yCorpo + 16, yInizioFusto - hCollarino);
+      let hCorpo = yFineCorpo - yCorpo;
+
+      let wCorpoSopra = max(10, wBassoSotto - larghezzaColonna * 0.06);
+      let wCorpoSotto = larghezzaColonna * 0.60;
+      let yMeta = yCorpo + hCorpo * 0.5;
+      let wMeta = (wCorpoSopra + wCorpoSotto) * 0.45;
+
+      fill(colTempio);
+      beginShape();
+        vertex(-wCorpoSopra / 2, yCorpo);
+        vertex( wCorpoSopra / 2, yCorpo);
+        vertex( wMeta / 2, yMeta);
+        vertex( wCorpoSotto / 2, yFineCorpo);
+        vertex(-wCorpoSotto / 2, yFineCorpo);
+        vertex(-wMeta / 2, yMeta);
+      endShape(CLOSE);
+
+      // FasceOrizzontali
+      noStroke();
+      fill(colBg);
+      let wFascia = (wCorpoSopra + wCorpoSotto) / 2;
+      rect(-wFascia / 2, yCorpo + hCorpo * 0.35, wFascia, spazioStacco);
+
+      // Collarino Fusto
+      fill(colTempio);
+      let wCollarino = max(8, wFascia - larghezzaColonna * 0.09);
+      let yCollarino = yFineCorpo + spazioStacco;
+      rect(-wCollarino / 2, yCollarino, wCollarino, hCollarino);
+    pop();
+
+    // 3.2 FUSTO COLONNA (6 scanalature)
+    push();
+      stroke(colTempio);
+      let spessoreLineaFusto = max(1.5, larghezzaColonna * 0.01875);
+      strokeWeight(spessoreLineaFusto);
+
+      let numeroLinee = 6;
+      let larghezzaFasciaLinee = larghezzaColonna / 2;
+      let xInizioFusto = -larghezzaFasciaLinee / 2;
+      let spazioTraLinee = larghezzaFasciaLinee / (numeroLinee - 1);
+      let yInizioLinee = yCollarino + hCollarino + 1;
+
+      for (let j = 0; j < numeroLinee; j++) {
+        let xLinea = xInizioFusto + j * spazioTraLinee;
+        line(xLinea, yInizioLinee, xLinea, yFineFusto + 3);
+      }
+    pop();
+
+    // 3.3 PIEDE COLONNA
+    push();
+      noStroke();
+      fill(colTempio);
+
+      let staccoPiede = 3;
+      let y0 = yFineFusto;
+      let hUtilePiede = max(12, altezzaPiede - staccoPiede * 3);
+
+      let y1 = y0 + hUtilePiede * 0.20 + staccoPiede;
+      let h1 = hUtilePiede * 0.2;
+      let w1 = larghezzaColonna * 0.60;
+      rect(-w1 / 2, y1 - staccoPiede, w1, 6);
+
+      let y2 = y1 + h1 + staccoPiede;
+      let h2 = hUtilePiede * 0.34;
+      let w2Sopra = w1 * 0.92;
+      let w2Sotto = larghezzaCapitello * 0.80;
+      quad(
+        -w2Sopra / 2, y2,
+         w2Sopra / 2, y2,
+         w2Sotto / 2, y2 + h2,
+        -w2Sotto / 2, y2 + h2
+      );
+
+      let y3 = y2 + h2 + staccoPiede;
+      let w3 = larghezzaCapitello * 0.84;
+      rect(-w3 / 2, y3, w3, hUtilePiede * 0.20);
+    pop();
+  pop();
+}
+
+// 4. DISEGNA BASE (identica alla Macro)
+function disegnaBase(xInizioTempio, yInizioBase, larghezzaTempio, spessoreBase, alpha) {
+  push();
+    noStroke();
+    let colTempio = lerpColor(color(coloreSfondo), color(coloreTempioChiaro), 0.45);
+    colTempio.setAlpha(alpha);
+    fill(colTempio);
+    rect(xInizioTempio, yInizioBase, larghezzaTempio, spessoreBase);
   pop();
 }
 
@@ -510,16 +667,18 @@ function disegnaPulsanteStileIntro(x, y, w, h, testo, alpha, isHover) {
   push();
     let aNorm = alpha / 255;
 
-    let cBordo = color(isHover ? colCulturali : coloreTempioChiaro);
+    let cBordo = color(isHover ? '#FDF0D6' : coloreTempioChiaro);
     cBordo.setAlpha(alpha);
     stroke(cBordo);
     strokeWeight(1.5);
 
-    fill(11, 37, 69, 210 * aNorm);
+   let cBgBtn = color(coloreSfondo);
+    cBgBtn.setAlpha(210 * aNorm);
+    fill(cBgBtn);
     rect(x, y, w, h, h / 2);
 
     noStroke();
-    let cTesto = color(isHover ? colCulturali : coloreTesto);
+    let cTesto = color(isHover ? '#FDF0D6' : coloreTesto);
     cTesto.setAlpha(alpha);
     fill(cTesto);
     textFont(fontFuturaBook);
