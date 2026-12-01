@@ -1,0 +1,115 @@
+/* COLORI */
+:root {
+  --sfondo-pagina: rgb(18, 18, 18);
+  --freccia-sfondo: rgba(31, 38, 66, 0.9);
+  --freccia-testo: rgb(245, 238, 228);
+  --freccia-bordo: rgb(110, 118, 150);
+}
+
+
+/* PAGINA */
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  background: var(--sfondo-pagina);
+}
+
+/* su mobile la scheda è più alta dello schermo e si scorre */
+body.mobile {
+  overflow-y: auto;
+}
+
+canvas {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+iframe {
+  border: 0;
+}
+
+img {
+  object-fit: cover;
+}
+
+
+/* FRECCE PER PASSARE AL SITO PRECEDENTE / SUCCESSIVO */
+.freccia {
+  position: fixed;
+  top: 50vh;
+  transform: translateY(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(36px, 4vw, 56px);
+  height: clamp(44px, 7vh, 64px);
+  padding: 0;
+  background: var(--freccia-sfondo);
+  color: var(--freccia-testo);
+  border: 1px solid var(--freccia-bordo);
+  border-radius: 8px;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.freccia.sinistra {
+  left: 1vw;
+}
+
+.freccia.destra {
+  right: 1vw;
+}
+
+
+/* FOTO E MAPPA (posizione e misura le decide sketch.js) */
+.foto {
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* mappa MapLibre: lo stile chiaro delle tile fa risaltare segnaposto e cerchio rossi */
+.mappa {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* crediti della mappa più discreti */
+.mappa .maplibregl-ctrl-attrib {
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+}
+
+
+/* PULSANTE PER TORNARE ALLA MESO */
+.indietro {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: clamp(36px, 5vh, 48px);
+  padding: 0 16px;
+  background: var(--freccia-sfondo);
+  color: var(--freccia-testo);
+  border: 1px solid var(--freccia-bordo);
+  border-radius: 8px;
+  font-family: futura-pt, system-ui, sans-serif;
+  font-size: clamp(15px, 1.3vw, 20px);
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.indietro:hover {
+  border-color: var(--freccia-testo);
+}
