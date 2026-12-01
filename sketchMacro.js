@@ -117,7 +117,6 @@ function draw () {
     
     let yInizioColonne = yInizioTempio + altezzaFrontone + distanzaFrontoneColonne;
     let yInizioBase = yInizioColonne + altezzaColonne;
-    let yFineBase = yInizioBase + spessoreBase;
 
   // Testi
   disegnaTesti();
@@ -148,10 +147,21 @@ function draw () {
     spessoreBase
   );
 
+  // finestre dei valori al passaggio del mouse sulle barre
   if (tooltipInfo !==null) {
     disegnaTooltip(tooltipInfo);
   }
   
+  // Scala di riferimento a destra
+  disegnaScalaDestra(
+    xInizioTempio,
+    yInizioColonne,
+    larghezzaTempio,
+    altezzaColonne,
+    yInizioBase,
+    spessoreBase
+  );
+
 }
 
 // TESTI DI IMPAGINAZIONE 
@@ -180,6 +190,66 @@ function disegnaTesti() {
     fill(178, 190, 206);
     textSize(14);
     text('Few irreplaceable sites in danger across global regions', xTitolo, yTitolo + 70);
+  pop();
+}
+
+// SCALA QUANTITÀ A DESTRA DEL TEMPIO
+function disegnaScalaDestra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, spessoreBase) {
+  push();
+    let valoreMax = 500;
+    let steps = [100, 200, 300, 400, 500];
+
+    // Stessa logica di altezza utile usata dentro disegnaColonna per le barre
+    let altezzaTotale = max(80, altezzaColonne);
+    let altezzaCapitello = altezzaTotale * 0.105;
+    let altezzaPiede = altezzaTotale * 0.063;
+    let distanzaPiedeBase = max(4, altezzaTotale * 0.02);
+    let yInizioFusto = altezzaCapitello + 10;
+    let yFineFusto = altezzaTotale - distanzaPiedeBase - altezzaPiede;
+
+    let altezzaCapitelloGlobale = (yInizioBase - yInizioColonne) * 0.105;
+    let spazioStacco = max(1.5, altezzaCapitelloGlobale * 0.06);
+    let altezzaMaxBarre = max(10, (yFineFusto + 3) - (yInizioFusto + spazioStacco));
+
+    // Base verticale delle barre (yFineFusto + 4 in coordinate locali della colonna)
+    let yZeroLocale = yFineFusto + 4;
+    let yZeroSchermo = yInizioColonne + yZeroLocale;
+
+    // Posizionamento a destra del tempio
+    let xInizioScala = xInizioTempio + larghezzaTempio + 14;
+    let xFineLinea = min(width - 20, xInizioScala + max(42, larghezzaTempio * 0.055));
+
+    // Se non c'è abbastanza spazio a destra sullo schermo, evita di disegnare fuori canvas
+    if (xInizioScala + 24 < width) {
+      let colTratto = color(coloreTempioChiaro);
+      colTratto.setAlpha(135); // tratto leggero e discreto
+
+      let colTesto = color(coloreTempioChiaro);
+      colTesto.setAlpha(215);
+
+      stroke(colTratto);
+      strokeWeight(1);
+
+      textFont(fontFuturaLight);
+      textSize(max(10, larghezzaTempio * 0.011));
+      textAlign(LEFT, CENTER);
+
+      for (let s = 0; s < steps.length; s++) {
+        let val = steps[s];
+        let hStep = map(val, 0, valoreMax, 0, altezzaMaxBarre);
+        let yStep = yZeroSchermo - hStep;
+
+        // Linea orizzontale leggera
+        stroke(colTratto);
+        strokeWeight(1);
+        line(xInizioScala, yStep, xFineLinea, yStep);
+
+        // Etichetta numerica in Futura Light
+        noStroke();
+        fill(colTesto);
+        text(val, xFineLinea + 8, yStep - 1);
+      }
+    }
   pop();
 }
 
@@ -421,11 +491,12 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
         let larghezzaFasciaLinee = larghezzaColonna / 2;
         let xInizioFusto = -larghezzaFasciaLinee / 2;
         let spazioTraLinee = larghezzaFasciaLinee / (numeroLinee - 1);
+        let yInizioLinee = yCollarino + hCollarino + 1;
 
         // ciclo for che disegna tutte le linee
         for (let j = 0; j < numeroLinee; j++) {
           let xLinea = xInizioFusto + j * spazioTraLinee;
-          line(xLinea, yInizioFusto + spazioStacco, xLinea, yFineFusto + 3);
+          line(xLinea, yInizioLinee, xLinea, yFineFusto + 3);
         }
       pop ();
 
@@ -437,7 +508,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
         let valoreMax = 500; // Valore di riferimento massimo sulla scala dei dati: Il numero massimo di siti corrispondono all'altezza massima disponibile
         // Calcola l'altezza massima che può raggiungere una barra lungo il fusto:
         // prende la distanza tra la base delle linee (yFineFusto + 3) e il loro inizio alto (yInizioFusto + spazioStacco),
-        let altezzaMaxBarre = max(10, (yFineFusto + 3) - (yInizioFusto + spazioStacco));
+        let altezzaMaxBarre = max(10, (yFineFusto + 3) - yInizioLinee);
         
 
         let serie = [
