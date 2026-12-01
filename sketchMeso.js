@@ -176,6 +176,7 @@ function preparaDati(regione) {
       if (categoria === 'Mixed') colCat = coloreMisto;
 
       sitiInPericolo.push({
+        id: tabellaUnesco.getString(r, 'ID').trim(),
         nome: nome,
         stato: stato,
         macrocategoria: macrocategoria,
@@ -814,12 +815,11 @@ function mousePressed() {
         aggiornaScorrimento();
         return;
         }
-// 2. Se clicco su un sito (nel radar o nella lista), lo fisso o lo deseleziono
-    if (sitoEvidenziato) {
-        sitoCliccato = (sitoCliccato === sitoEvidenziato) ? null : sitoEvidenziato;
-    } else {
-        sitoCliccato = null;
-    }
+// 2. Se clicco su un sito (dal pallino del radar o dalla lista), apre la scheda Micro
+  if (sitoEvidenziato) {
+    let urlMicro = 'micro.html?id=' + encodeURIComponent(sitoEvidenziato.id) + '&area=' + encodeURIComponent(codiceRegione);
+    window.location.href = urlMicro;
+  }
 }
 function mouseDragged() {
     if (trascinandoBarra) aggiornaScorrimento();

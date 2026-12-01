@@ -41,8 +41,6 @@
 // AGGIORNAMENTO SPAZI
 function aggiornaCentraggioTempio() {
   let margineMinimo = 20;
-// max => prende il numero più grande di quelli presenti.
-// Adatta il tempio allo spazio disponibile mantenendo le proporzioni (~1300:800)
   let rapporto = 1300 / 800;
   let dispW = max(240, windowWidth - margineMinimo * 2);
   let dispH = max(200, windowHeight - margineMinimo * 2);
@@ -50,7 +48,9 @@ function aggiornaCentraggioTempio() {
   larghezzaTempio = min(larghezzaMaxTempio, dispW, dispH * rapporto);
   altezzaTempio = larghezzaTempio / rapporto;
 
-  marginiOrizzontali = (windowWidth - larghezzaTempio) / 2;
+  // Lascia respiro a sinistra per la scala graduale e i numeri
+  let spazioSinistraDesiderato = min(110, max(0, (windowWidth - larghezzaTempio) * 0.30));
+  marginiOrizzontali = max(margineMinimo, (windowWidth - larghezzaTempio + spazioSinistraDesiderato) / 2);
   marginiVerticali = (windowHeight - altezzaTempio) / 2;
 
   xInizioTempio = marginiOrizzontali;
@@ -109,7 +109,7 @@ function draw () {
   areaHover = -1;
   tooltipInfo = null;
   
-  // Variabili del Tempio
+ // Variabili del Tempio
     let altezzaFrontone = altezzaTempio * 0.25;
     let spessoreBase = max(15, altezzaFrontone * 0.190);
     let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);     
@@ -137,6 +137,15 @@ function draw () {
     spessoreBase
   );
 
+  // Scala di riferimento a sinistra
+  disegnaScalaSinistra(
+    xInizioTempio,
+    yInizioColonne,
+    larghezzaTempio,
+    altezzaColonne,
+    yInizioBase
+  );
+
   // Dentro c'è la funzione che crea la singola colonna
   disegnaColonne (
     xInizioTempio,
@@ -151,17 +160,6 @@ function draw () {
   if (tooltipInfo !==null) {
     disegnaTooltip(tooltipInfo);
   }
-  
-  // Scala di riferimento a destra
-  disegnaScalaDestra(
-    xInizioTempio,
-    yInizioColonne,
-    larghezzaTempio,
-    altezzaColonne,
-    yInizioBase,
-    spessoreBase
-  );
-
 }
 
 // TESTI DI IMPAGINAZIONE 
@@ -193,65 +191,75 @@ function disegnaTesti() {
   pop();
 }
 
-// SCALA QUANTITÀ A DESTRA DEL TEMPIO
-function disegnaScalaDestra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, spessoreBase) {
+// SCALA QUANTITÀ A SINISTRA DEL TEMPIO 
+function disegnaScalaSinistra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase) {
   push();
-    let valoreMax = 500;
-    let steps = [100, 200, 300, 400, 500];
+    let valoreMax = 450;
+    let steps = [50, 100, 200, 300, 400, 450];
 
-    // Stessa logica di altezza utile usata dentro disegnaColonna per le barre
-    let altezzaTotale = max(80, altezzaColonne);
+    // Stesse proporzioni di disegnaColonna per allineare perfettamente gli step alle barre
+    let altezzaTotale = max(80, yInizioBase - yInizioColonne);
     let altezzaCapitello = altezzaTotale * 0.105;
     let altezzaPiede = altezzaTotale * 0.063;
     let distanzaPiedeBase = max(4, altezzaTotale * 0.02);
+    let distanzaFrontoneColonne = max(4, altezzaTotale * 0.02);
+    let spazioStacco = max(1.5, altezzaCapitello * 0.06);
+
     let yInizioFusto = altezzaCapitello + 10;
     let yFineFusto = altezzaTotale - distanzaPiedeBase - altezzaPiede;
 
-    let altezzaCapitelloGlobale = (yInizioBase - yInizioColonne) * 0.105;
-    let spazioStacco = max(1.5, altezzaCapitelloGlobale * 0.06);
-    let altezzaMaxBarre = max(10, (yFineFusto + 3) - (yInizioFusto + spazioStacco));
+    let yAbacoAlto = distanzaFrontoneColonne;
+    let hAbacoAlto = altezzaCapitello * 0.24;
+    let yAbacoBasso = yAbacoAlto + hAbacoAlto + spazioStacco;
+    let hAbacoBasso = altezzaCapitello * 0.24;
+    let hCollarino = altezzaCapitello * 0.12;
+    let yCorpo = yAbacoBasso + hAbacoBasso + spazioStacco;
+    let yFineCorpo = max(yCorpo + 16, yInizioFusto - hCollarino);
+    let yCollarino = yFineCorpo + spazioStacco;
+    let yInizioLinee = yCollarino + hCollarino + 1;
 
-    // Base verticale delle barre (yFineFusto + 4 in coordinate locali della colonna)
-    let yZeroLocale = yFineFusto + 4;
-    let yZeroSchermo = yInizioColonne + yZeroLocale;
+    let altezzaMaxBarre = max(10, (yFineFusto + 3) - yInizioLinee);
+    let yZeroSchermo = yInizioColonne + (yFineFusto + 4);
 
-    // Posizionamento a destra del tempio
-    let xInizioScala = xInizioTempio + larghezzaTempio + 14;
-    let xFineLinea = min(width - 20, xInizioScala + max(42, larghezzaTempio * 0.055));
+    textFont(fontFuturaLight);
+    textSize(max(11, larghezzaTempio * 0.012));
+    textAlign(RIGHT, CENTER);
 
-    // Se non c'è abbastanza spazio a destra sullo schermo, evita di disegnare fuori canvas
-    if (xInizioScala + 24 < width) {
+    let larghezzaNumero = textWidth('500');
+    let sporgenzaSinistra = max(24, larghezzaTempio * 0.035);
+    let gapTestoLinea = 8;
+
+    // La linea parte poco prima del tempio e arriva fino al suo bordo destro
+    let xInizioLinea = xInizioTempio - sporgenzaSinistra;
+    let xFineLinea = xInizioTempio + larghezzaTempio;
+    let xBordoDestroTesto = xInizioLinea - gapTestoLinea;
+
+    if (xBordoDestroTesto - larghezzaNumero >= 12) {
       let colTratto = color(coloreTempioChiaro);
-      colTratto.setAlpha(135); // tratto leggero e discreto
+      colTratto.setAlpha(95); // leggera sullo sfondo per non disturbare le barre
 
       let colTesto = color(coloreTempioChiaro);
-      colTesto.setAlpha(215);
-
-      stroke(colTratto);
-      strokeWeight(1);
-
-      textFont(fontFuturaLight);
-      textSize(max(10, larghezzaTempio * 0.011));
-      textAlign(LEFT, CENTER);
+      colTesto.setAlpha(235);
 
       for (let s = 0; s < steps.length; s++) {
         let val = steps[s];
         let hStep = map(val, 0, valoreMax, 0, altezzaMaxBarre);
         let yStep = yZeroSchermo - hStep;
 
-        // Linea orizzontale leggera
+        // Linea orizzontale su tutta la larghezza del tempio
         stroke(colTratto);
         strokeWeight(1);
-        line(xInizioScala, yStep, xFineLinea, yStep);
+        line(xInizioLinea, yStep, xFineLinea, yStep);
 
-        // Etichetta numerica in Futura Light
+        // Numero a sinistra in Futura Light
         noStroke();
         fill(colTesto);
-        text(val, xFineLinea + 8, yStep - 1);
+        text(val, xBordoDestroTesto, yStep - 1);
       }
     }
   pop();
 }
+
 
 // 1. DISEGNA FRONTONE
 function disegnaFrontone (xInizioTempio, yInizioTempio,larghezzaTempio, altezzaFrontone) {
