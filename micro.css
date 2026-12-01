@@ -75,26 +75,20 @@ img {
   border-radius: 8px;
 }
 
-/* mappa in bianco e nero, così il cerchio rosso risalta */
+/* mappa MapLibre: lo stile chiaro delle tile fa risaltare segnaposto e cerchio rossi */
 .mappa {
-  border: 0;
   border-radius: 8px;
-  filter: grayscale(1);
-}
-
-/* cerchio dell'area e segnaposto sopra la mappa: non blocca il trascinamento */
-.mappa-sovrapposta {
-  pointer-events: none;
   overflow: hidden;
-  border-radius: 8px;
 }
 
-.mappa-sovrapposta svg {
-  display: block;
+/* crediti della mappa più discreti */
+.mappa .maplibregl-ctrl-attrib {
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
 }
 
 
-/* PULSANTE PER TORNARE ALLA MESO (usato da sketch2.js) */
+/* PULSANTE PER TORNARE ALLA MESO */
 .indietro {
   position: fixed;
   top: 16px;
