@@ -27,49 +27,57 @@ let scalaPallini  = [0.58, 0.76, 0.96, 1.20, 1.48];
 let categorieRadar = [
   {
     testo: 'Armed Conflict &\nInstability',
-    dx: 0, dy: -1.15, angolo: -90,
+    icona: 'bomba',
+    dx: 0, dy: -1.26, angolo: -90,
     chiaveCSV: 'Armed Conflict & Instability',
     descrizione: 'Direct war damage, military occupation, civil unrest and breakdown of heritage protection.'
   },
   {
     testo: 'Social, Tourism &\nPollution Pressure',
-    dx: 1.12, dy: -0.78, angolo: -45,
+    icona: 'persone',
+    dx: 1.18, dy: -0.84, angolo: -45,
     chiaveCSV: 'Social, Tourism & Pollution Pressure',
     descrizione: 'Mass tourism impacts, demographic pressure, solid waste and environmental pollution.'
   },
   {
     testo: 'Urban Development &\nInfrastructure',
-    dx: 1.42, dy: 0, angolo: 0,
+    icona: 'palazzo',
+    dx: 1.46, dy: 0, angolo: 0,
     chiaveCSV: 'Urban Development & Infrastructure',
     descrizione: 'Unregulated urban expansion, roads, dams and large infrastructure encroaching on sites.'
   },
   {
     testo: 'Climate Change &\nNatural Phenomena',
-    dx: 1.08, dy: 0.84, angolo: 45,
+    icona: 'clima',
+    dx: 1.15, dy: 0.90, angolo: 45,
     chiaveCSV: 'Climate Change & Natural Phenomena',
     descrizione: 'Severe droughts, flooding, desertification, erosion and extreme weather events.'
   },
   {
     testo: 'Management & Institutional\nDeficiencies',
-    dx: 0, dy: 1.18, angolo: 90,
+    icona: 'bilancia',
+    dx: 0, dy: 1.28, angolo: 90,
     chiaveCSV: 'Management & Institutional Deficiencies',
     descrizione: 'Lack of updated management plans, weak legal frameworks, funding and staff shortages.'
   },
   {
     testo: 'Land Use &\nBiological Pressure',
-    dx: -1.05, dy: 0.84, angolo: 135,
+    icona: 'trattore',
+    dx: -1.12, dy: 0.90, angolo: 135,
     chiaveCSV: 'Land Use & Biological Pressure',
     descrizione: 'Agricultural encroachment, illegal grazing, deforestation and invasive species.'
   },
   {
     testo: 'Extractive Activities\n& Energy',
-    dx: -1.38, dy: 0, angolo: 180,
+    icona: 'fulmine',
+    dx: -1.42, dy: 0, angolo: 180,
     chiaveCSV: 'Extractive Activities & Energy',
     descrizione: 'Mining concessions, oil and gas exploration, and energy extraction inside or near sites.'
   },
   {
     testo: 'Illegal Activities',
-    dx: -1.02, dy: -0.76, angolo: -135,
+    icona: 'manette',
+    dx: -1.08, dy: -0.82, angolo: -135,
     chiaveCSV: 'Illegal Activities',
     descrizione: 'Commercial poaching, wildlife trafficking, illegal logging and looting of artifacts.'
   }
@@ -262,9 +270,9 @@ function draw() {
 
   // 1. Disegna i 4 elementi della pagina
   disegnaTitolo();
-  disegnaColonna(width * 0.11, height * 0.22, constrain(width * 0.115, 120, 170), height * 0.66);
+  disegnaColonna(width * 0.11, height * 0.16, constrain(width * 0.115, 120, 170), height * 0.66);
 
-    let sitoSopraRadar = disegnaRadar(width * 0.44, height * 0.53, min(width * 0.175, height * 0.27));
+    let sitoSopraRadar = disegnaRadar(width * 0.44, height * 0.46, min(width * 0.175, height * 0.27));
 
   let larghezzaPannello = constrain(width * 0.25, 275, 365);
   let xPannello = width - larghezzaPannello - 36;
@@ -320,7 +328,7 @@ function disegnaTitolo() {
     textFont(fontFuturaDemi);
     fill(168, 182, 200);
     textSize(13);
-    text('UNESCO WORLD HERITAGE · MESO LEVEL', 50, 38);
+    text('UNESCO WORLD HERITAGE', 50, 38);
     textFont(fontUrbanic);
     fill(255);
     textSize(46);
@@ -457,19 +465,17 @@ function disegnaRadar(cx, cy, R) {
         circle(cx, cy, 2 * R * raggiCerchi[i]);
     }
     drawingContext.setLineDash([]);
-// 3. Disegna le 8 etichette intorno al radar e controlla l'hover
-  noStroke();
-  textFont(fontFuturaBook);
-  textAlign(CENTER, CENTER);
-  textSize(max(10, R * 0.056));
-  textLeading(max(12, R * 0.066));
+  // 3. Disegna le 8 icone + etichette intorno al radar e controlla l'hover
+  let dimIcona = max(20, R * 0.13);
 
   for (let cat of categorieRadar) {
     let lx = cx + cat.dx * R;
-    let ly = cy + cat.dy * R;
+    let ly = cy + cat.dy * R + dimIcona * 0.55; // Sposta leggermente in basso il testo per far posto all'icona sopra
+    let iy = ly - dimIcona * 1.25;              // Posizione dell'icona subito sopra il nominativo
 
-    // Controlla se il mouse è sopra l'etichetta della categoria
-    let sopraEtichetta = !trascinandoBarra && abs(mouseX - lx) <= 68 && abs(mouseY - ly) <= 22;
+    // Area sensibile al mouse che comprende sia l'icona sia il testo
+    let sopraEtichetta = !trascinandoBarra && abs(mouseX - lx) <= 68 && abs(mouseY - (ly - dimIcona * 0.5)) <= 32;
+    let coloreElemento = sopraEtichetta ? '#FDF0D6' : '#EBF0F7';
 
     if (sopraEtichetta) {
       let sitiInCategoria = sitiInPericolo.filter(s => s.macrocategoria === cat.chiaveCSV).length;
@@ -480,12 +486,22 @@ function disegnaRadar(cx, cy, R) {
         x: mouseX,
         y: mouseY
       };
-      fill('#FDF0D6'); // Illumina leggermente il testo in hover
-    } else {
-      fill(235);
     }
 
-    text(cat.testo, lx, ly);
+    // Disegna l'icona della categoria sopra al nome
+    disegnaIcona(cat.icona, lx, iy, dimIcona, coloreElemento);
+
+    // Disegna il nominativo della categoria sotto all'icona
+    push();
+    noStroke();
+    fill(coloreElemento);
+    textFont(fontFuturaBook);
+    textStyle(NORMAL);
+    textAlign(CENTER, TOP);
+    textSize(max(10, R * 0.054));
+    textLeading(max(11.5, R * 0.062));
+    text(cat.testo, lx, iy + dimIcona * 0.65);
+    pop();
   }
 
 // 4. Disegna i pallini dei siti e controlla se il mouse ci passa sopra
@@ -840,4 +856,130 @@ function mouseWheel(event) {
         scorrimentoLista += event.delta * 0.5;
         return false;
     }
+}
+
+
+// ICONE DELLE MACROCATEGORIE
+
+function disegnaIcona(tipo, x, y, dimensione, colore) {
+  push();
+  translate(x, y);
+  scale(dimensione / 100);
+  noStroke();
+  fill(colore);
+
+  if (tipo === 'bomba') {
+    circle(-8, 10, 66);
+    push();
+    translate(18, -18);
+    rotate(PI / 4);
+    rect(-10, -14, 20, 18, 3);
+    pop();
+    noFill();
+    stroke(colore);
+    strokeWeight(5);
+    bezier(24, -26, 28, -40, 38, -34, 40, -44);
+    strokeWeight(4);
+    line(44, -50, 48, -56);
+    line(46, -44, 53, -44);
+    line(38, -52, 38, -58);
+  }
+
+  if (tipo === 'palazzo') {
+    rect(-28, -46, 56, 92, 3);
+    fill(coloreSfondo);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 3; c++) {
+        rect(-20 + c * 15, -36 + r * 16, 10, 10);
+      }
+    }
+    rect(-7, 28, 14, 18);
+  }
+
+  if (tipo === 'manette') {
+    noFill();
+    stroke(colore);
+    strokeWeight(8);
+    circle(-18, 18, 40);
+    circle(18, -14, 40);
+    strokeWeight(6);
+    line(-6, 0, 4, -6);
+    noStroke();
+    fill(colore);
+    rect(-34, -4, 14, 10, 3);
+    rect(30, -36, 14, 10, 3);
+  }
+
+  if (tipo === 'trattore') {
+    rect(-34, -8, 76, 24, 4);
+    rect(26, -36, 7, 28);
+    noFill();
+    stroke(colore);
+    strokeWeight(6);
+    rect(-28, -42, 32, 34, 3);
+    noStroke();
+    fill(colore);
+    circle(-18, 26, 42);
+    circle(30, 32, 28);
+    fill(coloreSfondo);
+    circle(-18, 26, 14);
+    circle(30, 32, 9);
+  }
+
+  if (tipo === 'clima') {
+    circle(-22, 10, 40);
+    circle(0, -4, 48);
+    rect(-42, 10, 60, 20, 10);
+    fill(coloreSfondo);
+    rect(18, -50, 26, 74, 13);
+    circle(31, 30, 34);
+    fill(colore);
+    rect(23, -45, 16, 64, 8);
+    circle(31, 30, 24);
+    fill(coloreSfondo);
+    rect(29, -30, 4, 50);
+    stroke(colore);
+    strokeWeight(3);
+    line(44, -36, 50, -36);
+    line(44, -24, 50, -24);
+    line(44, -12, 50, -12);
+  }
+
+  if (tipo === 'bilancia') {
+    rect(-3, -40, 6, 76);
+    rect(-42, -34, 84, 6, 3);
+    rect(-24, 36, 48, 8, 3);
+    circle(0, -42, 12);
+    stroke(colore);
+    strokeWeight(3);
+    line(-34, -30, -46, 4);
+    line(-34, -30, -22, 4);
+    line(34, -30, 22, 4);
+    line(34, -30, 46, 4);
+    noStroke();
+    arc(-34, 4, 30, 24, 0, PI);
+    arc(34, 4, 30, 24, 0, PI);
+  }
+
+  if (tipo === 'fulmine') {
+    beginShape();
+    vertex(12, -50);
+    vertex(-30, 8);
+    vertex(-4, 8);
+    vertex(-14, 50);
+    vertex(30, -10);
+    vertex(4, -10);
+    endShape(CLOSE);
+  }
+
+  if (tipo === 'persone') {
+    circle(0, -24, 28);
+    circle(-30, -16, 20);
+    circle(30, -16, 20);
+    rect(-18, -6, 36, 44, 14, 14, 3, 3);
+    rect(-44, 0, 22, 34, 10, 10, 3, 3);
+    rect(22, 0, 22, 34, 10, 10, 3, 3);
+  }
+
+  pop();
 }
