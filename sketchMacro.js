@@ -260,6 +260,58 @@ function disegnaTesti() {
     textSize(14);
     text('Few irreplaceable sites in danger across global regions', xTitolo, yTitolo + 70);
   pop();
+
+  // 4. Legenda categorie + siti in pericolo sotto il sottotitolo
+    let yLegenda = yTitolo + 100;
+    let dimensioneSwatch = 9; // quadratino/pallino colore
+    let raggioAngolo = 2;
+    let spaziaturaTesto = 7; 
+
+    // Voci della legenda coerenti con i colori delle barre nelle colonne
+    let vociLegenda = [
+      { etichetta: 'Cultural sites', colore: '#EBBF44' },
+      { etichetta: 'Natural sites',  colore: '#B8DD62' },
+      { etichetta: 'Mixed sites',    colore: '#65DAE3' },
+      { etichetta: 'Sites in danger',colore: '#ff1500' }
+    ];
+
+    textFont(fontFuturaBook);
+    textSize(11.5);
+    textAlign(LEFT, CENTER);
+
+    // Disegniamo le prime 3 categorie su una riga e "In danger" subito sotto
+    // (così resta compatta a sinistra e non rischia di avvicinarsi al frontone)
+    let xCursore = xTitolo;
+    let yRiga1 = yLegenda + dimensioneSwatch / 2;
+
+    for (let i = 0; i < 3; i++) {
+      let voce = vociLegenda[i];
+
+      // Quadratino colorato della categoria
+      fill(voce.colore);
+      rect(xCursore, yLegenda, dimensioneSwatch, dimensioneSwatch, raggioAngolo);
+
+      // Etichetta accanto al quadratino
+      fill(218, 226, 236);
+      let xEtichetta = xCursore + dimensioneSwatch + spaziaturaTesto;
+      text(voce.etichetta, xEtichetta, yRiga1);
+
+      // Avanza xCursore per la voce successiva lasciando respiro
+      xCursore = xEtichetta + textWidth(voce.etichetta) + 16;
+    }
+
+    // Seconda riga della legenda dedicata ai siti in pericolo
+    let vocePericolo = vociLegenda[3];
+    let yRiga2Top = yLegenda + 20;
+    let yRiga2Centro = yRiga2Top + dimensioneSwatch / 2;
+
+    fill(vocePericolo.colore);
+    rect(xTitolo, yRiga2Top, dimensioneSwatch, dimensioneSwatch, raggioAngolo);
+
+    fill(255, 133, 120); // tono rosato leggibile su sfondo scuro (#101524)
+    textFont(fontFuturaDemi);
+    text(vocePericolo.etichetta, xTitolo + dimensioneSwatch + spaziaturaTesto, yRiga2Centro);
+  pop();
 }
 
 // SCALA QUANTITÀ A SINISTRA DEL TEMPIO 
@@ -307,7 +359,7 @@ function disegnaScalaSinistra(xInizioTempio, yInizioColonne, larghezzaTempio, al
 
     if (xBordoDestroTesto - larghezzaNumero >= 12) {
       let colTratto = color(coloreTempioChiaro);
-      colTratto.setAlpha(95); // leggera sullo sfondo per non disturbare le barre
+      colTratto.setAlpha(120); // leggera sullo sfondo per non disturbare le barre
 
       let colTesto = color(coloreTempioChiaro);
       colTesto.setAlpha(235);
