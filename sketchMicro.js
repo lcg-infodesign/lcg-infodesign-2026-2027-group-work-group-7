@@ -37,11 +37,11 @@ let sogliaMobile = 700;
 let larghMobile = 390;
 
 // colori
-let coloreSfondo = '#101524';       // pannello blu
-let coloreRiquadro = [30, 52, 92];     // riquadri di foto e mappa finché non si caricano
-let coloreTesto = [245, 242, 236];
-let coloreAccento = [232, 84, 72];     // pericolo, causa primaria, timeline dopo l'iscrizione
-let coloreSpento = [120, 135, 165];    // linee e scritte secondarie
+let coloreSfondo = STILE.colori.sfondo;       // pannello blu
+let coloreRiquadro = STILE.colori.riquadro;     // riquadri di foto e mappa finché non si caricano
+let coloreTesto = STILE.colori.testoBianco;
+let coloreAccento = STILE.colori.accento;     // pericolo, causa primaria, timeline dopo l'iscrizione
+let coloreSpento = STILE.colori.spento;    // linee e scritte secondarie
 
 // macrocategorie: etichetta mostrata (con gli a capo) e icona disegnata
 // l'ordine qui è anche l'ordine in cui compaiono le cause nella griglia

@@ -1,12 +1,12 @@
 // 1. VARIABILI GLOBALI
-let coloreSfondo = "#101524";
-let coloreTempioChiaro = "#324e70";
-let coloreTesto = "#FDF0D6";
+let coloreSfondo = STILE.colori.sfondo;
+let coloreTempioChiaro = STILE.colori.tempio;
+let coloreTesto = STILE.colori.testo;
 
-let colCulturali = "#EBBF44";
-let colNaturali  = "#B8DD62";
-let colMisti     = "#65DAE3";
-let colPericolo  = "#ff1500";
+let colCulturali = STILE.colori.culturale;
+let colNaturali  = STILE.colori.naturale;
+let colMisti     = STILE.colori.misto;
+let colPericolo  = STILE.colori.pericolo;
 
 //Variabili dati
   let fontFuturaBold;
@@ -46,12 +46,12 @@ async function setup() {
   createCanvas(windowWidth, windowHeight);
 
   // Caricamento FONT:
-  fontFuturaBold = await loadFont ('assets/FuturaBold.otf');
-  fontFuturaMedium = await loadFont ('assets/FuturaMediumC.otf');
-  fontFuturaBook = await loadFont ('assets/FuturaBookC.otf');
-  fontFuturaDemi = await loadFont ('assets/FuturaDemiC.otf');
-  fontFuturaLight = await loadFont ('assets/FuturaLightC.otf');
-  fontUrbanic = await loadFont ('assets/Urbanic.otf');
+  fontFuturaBold = await loadFont(STILE.fileFont.bold);
+  fontFuturaMedium = await loadFont(STILE.fileFont.medium);
+  fontFuturaBook = await loadFont(STILE.fileFont.book);
+  fontFuturaDemi = await loadFont(STILE.fileFont.demi);
+  fontFuturaLight = await loadFont(STILE.fileFont.light);
+  fontUrbanic = await loadFont(STILE.fileFont.urbanic);
 
   datiSitoUnesco = await loadTable('assets/dataset.csv', ',', 'header');
 

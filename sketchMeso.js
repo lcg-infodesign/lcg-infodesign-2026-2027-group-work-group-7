@@ -1,11 +1,11 @@
 
 // 1. COLORI PRINCIPALI (uguali alla pagina Macro)
-let coloreSfondo   = '#101524';
-let coloreTempio   = '#324e70';
-let colorePericolo = '#ff1500';
-let coloreCulturale = '#EBBF44';
-let coloreNaturale  = '#B8DD62';
-let coloreMisto     = '#65DAE3';
+let coloreSfondo   = STILE.colori.sfondo;
+let coloreTempio   = STILE.colori.tempio;
+let colorePericolo = STILE.colori.pericolo;
+let coloreCulturale = STILE.colori.culturale;
+let coloreNaturale  = STILE.colori.naturale;
+let coloreMisto     = STILE.colori.misto;
 
 // Nomi delle macro-regioni per il titolo
 let nomiRegioni = {
@@ -20,7 +20,7 @@ let nomiRegioni = {
 let raggiCerchi   = [0.28, 0.46, 0.64, 0.82, 1.0];
 let opacitaCerchi = [35, 80, 135, 195, 255];
 let spessoreCerchi = [1, 1.3, 1.7, 2.1, 2.3];
-let coloriPallini = ['#f48c7f', '#ef6b5b', '#e64937', '#d12817', '#9e1108'];
+let coloriPallini = STILE.colori.livelli;
 let scalaPallini  = [0.58, 0.76, 0.96, 1.20, 1.48];
 
 // Le 8 categorie di pericolo intorno al radar (con angolo in gradi)
@@ -127,10 +127,10 @@ async function setup() {
 
   // Carica tabella CSV e font
   tabellaUnesco  = await loadTable('assets/dataset.csv', ',', 'header');
-  fontFuturaBold = await loadFont('assets/FuturaBold.otf');
-  fontFuturaDemi = await loadFont('assets/FuturaDemiC.otf');
-  fontFuturaBook = await loadFont('assets/FuturaBookC.otf');
-  fontUrbanic    = await loadFont('assets/Urbanic.otf');
+  fontFuturaBold = await loadFont(STILE.fileFont.bold);
+  fontFuturaDemi = await loadFont(STILE.fileFont.demi);
+  fontFuturaBook = await loadFont(STILE.fileFont.book);
+  fontUrbanic    = await loadFont(STILE.fileFont.urbanic);
 
   preparaDati(codiceRegione);
 }

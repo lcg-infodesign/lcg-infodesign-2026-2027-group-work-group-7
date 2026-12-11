@@ -12,10 +12,10 @@
       let altezzaMaxTempio = 720;
 
     // Colori palette Tempio
-      let coloreSfondo = "#101524";
-      let coloreTempioChiaro = "#324e70";
-      let coloreTempioScuro = "#101524";
-      let coloreTesto = "#FDF0D6";
+      let coloreSfondo = STILE.colori.sfondo;
+      let coloreTempioChiaro = STILE.colori.tempio;
+      let coloreTempioScuro = STILE.colori.sfondo;
+      let coloreTesto = STILE.colori.testo;
     
     //Variabili dati
       let fontFuturaBold;
@@ -83,12 +83,12 @@ async function setup() {
   datiSitoUnesco = await loadTable('assets/dataset.csv', ',', 'header');
 
   // Caricamento FONT:
-  fontFuturaBold = await loadFont('assets/FuturaBold.otf');
-  fontFuturaMedium = await loadFont('assets/FuturaMediumC.otf');
-  fontFuturaBook = await loadFont('assets/FuturaBookC.otf');
-  fontFuturaDemi = await loadFont('assets/FuturaDemiC.otf');
-  fontFuturaLight = await loadFont('assets/FuturaLightC.otf');
-  fontUrbanic = await loadFont('assets/Urbanic.otf');
+  fontFuturaBold = await loadFont(STILE.fileFont.bold);
+  fontFuturaMedium = await loadFont(STILE.fileFont.medium);
+  fontFuturaBook = await loadFont(STILE.fileFont.book);
+  fontFuturaDemi = await loadFont(STILE.fileFont.demi);
+  fontFuturaLight = await loadFont(STILE.fileFont.light);
+  fontUrbanic = await loadFont(STILE.fileFont.urbanic);
 
   righeDataset = [];
   let anniTrovati = new Set();
