@@ -368,3 +368,264 @@ function stilePulsante(x, y, w, h, testo, hover, alpha) {
 function stileMouseSopra(r) {
   return mouseX >= r.x && mouseX <= r.x + r.w && mouseY >= r.y && mouseY <= r.y + r.h;
 }
+
+
+// =====================================================================
+// ARCHITETTURA TEMPIO CONDIVISA (usata da Intro e Macro)
+// =====================================================================
+
+// Calcola tutte le coordinate del tempio dato (x, y) e la larghezza
+function stileMetricheTempio(xInizio, yInizio, larghezzaTempio, numColonne = 5) {
+  let altezzaTempio = larghezzaTempio / (1300 / 800);
+  let altezzaFrontone = altezzaTempio * 0.25;
+  let spessoreBase = max(15, altezzaFrontone * 0.190);
+  let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);
+  let altezzaColonne = altezzaTempio - altezzaFrontone - spessoreBase - distanzaFrontoneColonne;
+
+  let yInizioColonne = yInizio + altezzaFrontone + distanzaFrontoneColonne;
+  let yInizioBase = yInizioColonne + altezzaColonne;
+  let yFineBase = yInizioBase + spessoreBase;
+
+  let larghezzaColonna = larghezzaTempio * (175 / 1300);
+  let margineLato = larghezzaTempio * (35 / 1300);
+  let larghezzaUtile = max(0, larghezzaTempio - 2 * margineLato);
+  let spazioResiduo = max(0, larghezzaUtile - numColonne * larghezzaColonna);
+  let distanzaTraColonne = numColonne > 1 ? spazioResiduo / (numColonne - 1) : 0;
+
+  let centriColonne = [];
+  for (let i = 0; i < numColonne; i++) {
+    let xSinistra = (xInizio + margineLato) + i * (larghezzaColonna + distanzaTraColonne);
+    centriColonne.push(xSinistra + larghezzaColonna / 2);
+  }
+
+  return {
+    altezzaTempio,
+    altezzaFrontone,
+    spessoreBase,
+    altezzaColonne,
+    yInizioColonne,
+    yInizioBase,
+    yFineBase,
+    larghezzaColonna,
+    centriColonne
+  };
+}
+
+// Calcola le quote interne della singola colonna (usate da colonna, scala sinistra e barre)
+function stileMetricheColonna(larghezzaColonna, altezzaDisponibile) {
+  let altezzaTotale = max(80, altezzaDisponibile);
+  let altezzaCapitello = altezzaTotale * 0.105;
+  let altezzaPiede = altezzaTotale * 0.063;
+  let distanzaPiedeBase = max(4, altezzaTotale * 0.02);
+  let distanzaFrontoneColonne = max(4, altezzaTotale * 0.02);
+  let spazioStacco = max(1.5, altezzaCapitello * 0.06);
+
+  let yInizioFusto = altezzaCapitello + 10;
+  let yFineFusto = altezzaTotale - distanzaPiedeBase - altezzaPiede;
+
+  let hAbacoAlto = altezzaCapitello * 0.24;
+  let yAbacoAlto = distanzaFrontoneColonne;
+  let yAbacoBasso = yAbacoAlto + hAbacoAlto + spazioStacco;
+  let hAbacoBasso = altezzaCapitello * 0.24;
+  let hCollarino = altezzaCapitello * 0.12;
+  let yCorpo = yAbacoBasso + hAbacoBasso + spazioStacco;
+  let yFineCorpo = max(yCorpo + 16, yInizioFusto - hCollarino);
+  let yCollarino = yFineCorpo + spazioStacco;
+
+  let yTopFusto = yCollarino + hCollarino + 1;
+  let yBotFusto = yFineFusto + 3;
+  let larghezzaFusto = larghezzaColonna / 2;
+
+  return {
+    altezzaTotale,
+    altezzaCapitello,
+    altezzaPiede,
+    distanzaFrontoneColonne,
+    spazioStacco,
+    yInizioFusto,
+    yFineFusto,
+    yTopFusto,
+    yBotFusto,
+    altezzaFusto: max(10, yBotFusto - yTopFusto),
+    larghezzaFusto,
+    xInizioFusto: -larghezzaFusto / 2,
+    spazioTraLinee: larghezzaFusto / 5
+  };
+}
+
+// 1. FRONTONE
+function stileFrontone(xInizio, yInizio, larghezzaTempio, altezzaFrontone, opzioni = {}) {
+  let colBase = color(opzioni.colore || STILE.colori.tempio);
+  let alpha = opzioni.alpha ?? 255;
+  colBase.setAlpha(alpha);
+
+  let colBg = color(STILE.colori.sfondo);
+  colBg.setAlpha(alpha);
+
+  push();
+    noStroke();
+    fill(colBase);
+
+    let xCentro = xInizio + larghezzaTempio / 2;
+    let angoloRad = radians(12);
+    let spessoreFascia = max(10, altezzaFrontone * 0.125);
+    let distanzaTraFasce = altezzaFrontone * 0.225;
+    let lunghezzaBraccio = (larghezzaTempio / 2) / cos(angoloRad);
+
+    let yPunta1 = yInizio;
+    let yPunta2 = yPunta1 + distanzaTraFasce;
+
+    push(); translate(xCentro, yPunta1); rotate(-angoloRad); rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia); pop();
+    push(); translate(xCentro, yPunta1); rotate(angoloRad);  rect(0, 0, lunghezzaBraccio, spessoreFascia); pop();
+
+    push(); translate(xCentro, yPunta2); rotate(-angoloRad); rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia); pop();
+    push(); translate(xCentro, yPunta2); rotate(angoloRad);  rect(0, 0, lunghezzaBraccio, spessoreFascia); pop();
+
+    fill(colBg);
+    rect(xInizio, yPunta2 + altezzaFrontone * 0.60, larghezzaTempio, altezzaFrontone);
+
+    fill(colBase);
+    push();
+      rectMode(CENTER);
+      translate(xCentro, yPunta1 + altezzaFrontone);
+      rect(0, 0, larghezzaTempio - 10, spessoreFascia);
+    pop();
+  pop();
+}
+
+// 2. BASE DEL TEMPIO
+function stileBaseTempio(xInizio, yInizioBase, larghezzaTempio, spessoreBase, opzioni = {}) {
+  let colBase = color(opzioni.colore || STILE.colori.tempio);
+  colBase.setAlpha(opzioni.alpha ?? 255);
+
+  push();
+    noStroke();
+    fill(colBase);
+    rect(xInizio, yInizioBase, larghezzaTempio, spessoreBase);
+  pop();
+}
+
+// 3. SINGOLA COLONNA (centrata su x = 0, parte da y = 0)
+function stileColonna(larghezzaColonna, altezzaDisponibile, opzioni = {}) {
+  let alpha = opzioni.alpha ?? 255;
+  let colTempio = color(opzioni.colore || STILE.colori.tempio);
+  colTempio.setAlpha(alpha);
+
+  let m = stileMetricheColonna(larghezzaColonna, altezzaDisponibile);
+  let larghezzaCapitello = larghezzaColonna * 1.1;
+
+  push();
+    rectMode(CORNER);
+    noStroke();
+
+    // Capitello
+    fill(colTempio);
+    let hAbacoAlto = m.altezzaCapitello * 0.24;
+    let wAltoSopra = larghezzaCapitello * 0.88;
+    let wAltoSotto = larghezzaCapitello * 0.96;
+    let yAbacoAlto = m.distanzaFrontoneColonne;
+
+    quad(-wAltoSopra / 2, yAbacoAlto, wAltoSopra / 2, yAbacoAlto, wAltoSotto / 2, yAbacoAlto + hAbacoAlto, -wAltoSotto / 2, yAbacoAlto + hAbacoAlto);
+
+    let yAbacoBasso = yAbacoAlto + hAbacoAlto + m.spazioStacco;
+    let hAbacoBasso = m.altezzaCapitello * 0.24;
+    let wBassoSopra = larghezzaCapitello * 0.96;
+    let wBassoSotto = larghezzaCapitello * 0.88;
+
+    quad(-wBassoSopra / 2, yAbacoBasso, wBassoSopra / 2, yAbacoBasso, wBassoSotto / 2, yAbacoBasso + hAbacoBasso, -wBassoSotto / 2, yAbacoBasso + hAbacoBasso);
+
+    let hCollarino = m.altezzaCapitello * 0.12;
+    let yCorpo = yAbacoBasso + hAbacoBasso + m.spazioStacco;
+    let yFineCorpo = max(yCorpo + 16, m.yInizioFusto - hCollarino);
+    let hCorpo = yFineCorpo - yCorpo;
+
+    let wCorpoSopra = max(10, wBassoSotto - larghezzaColonna * 0.06);
+    let wCorpoSotto = larghezzaColonna * 0.60;
+    let yMeta = yCorpo + hCorpo * 0.5;
+    let wMeta = (wCorpoSopra + wCorpoSotto) * 0.45;
+
+    beginShape();
+      vertex(-wCorpoSopra / 2, yCorpo);
+      vertex( wCorpoSopra / 2, yCorpo);
+      vertex( wMeta / 2, yMeta);
+      vertex( wCorpoSotto / 2, yFineCorpo);
+      vertex(-wCorpoSotto / 2, yFineCorpo);
+      vertex(-wMeta / 2, yMeta);
+    endShape(CLOSE);
+
+    let wFascia = (wCorpoSopra + wCorpoSotto) / 2;
+    let wCollarino = max(8, wFascia - larghezzaColonna * 0.09);
+    let yCollarino = yFineCorpo + m.spazioStacco;
+    rect(-wCollarino / 2, yCollarino, wCollarino, hCollarino);
+
+    // Eventuale riempimento interno al fusto (stacked bar Intro)
+    let fustoFill = opzioni.fustoFill;
+    if (fustoFill) {
+      let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
+      if (ySplit > m.yTopFusto) {
+        fill(fustoFill.coloreLeggero);
+        rect(m.xInizioFusto, m.yTopFusto, m.larghezzaFusto, ySplit - m.yTopFusto);
+      }
+      if (fustoFill.altezzaRossa > 0.5) {
+        fill(fustoFill.coloreRosso);
+        rect(m.xInizioFusto, ySplit, m.larghezzaFusto, fustoFill.altezzaRossa);
+      }
+    }
+
+    // Fusto (6 scanalature)
+    strokeWeight(max(1.5, larghezzaColonna * 0.01875));
+    strokeCap(SQUARE);
+    for (let j = 0; j < 6; j++) {
+      let xLinea = m.xInizioFusto + j * m.spazioTraLinee;
+      if (fustoFill && fustoFill.altezzaRossa > 0.5) {
+        let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
+        stroke(colTempio);
+        line(xLinea, m.yTopFusto, xLinea, ySplit);
+
+        let colIncisione = color(STILE.colori.sfondo);
+        colIncisione.setAlpha(alpha * 0.42);
+        stroke(colIncisione);
+        line(xLinea, ySplit, xLinea, m.yBotFusto);
+      } else {
+        stroke(colTempio);
+        line(xLinea, m.yTopFusto, xLinea, m.yBotFusto);
+      }
+    }
+
+    // Piede
+    noStroke();
+    fill(colTempio);
+    let staccoPiede = 3;
+    let y0 = m.yFineFusto;
+    let hUtilePiede = max(12, m.altezzaPiede - staccoPiede * 3);
+
+    let y1 = y0 + hUtilePiede * 0.20 + staccoPiede;
+    let h1 = hUtilePiede * 0.2;
+    let w1 = larghezzaColonna * 0.60;
+    rect(-w1 / 2, y1 - staccoPiede, w1, 6);
+
+    let y2 = y1 + h1 + staccoPiede;
+    let h2 = hUtilePiede * 0.34;
+    let w2Sopra = w1 * 0.92;
+    let w2Sotto = larghezzaCapitello * 0.80;
+    quad(-w2Sopra / 2, y2, w2Sopra / 2, y2, w2Sotto / 2, y2 + h2, -w2Sotto / 2, y2 + h2);
+
+    let y3 = y2 + h2 + staccoPiede;
+    let w3 = larghezzaCapitello * 0.84;
+    rect(-w3 / 2, y3, w3, hUtilePiede * 0.20);
+  pop();
+}
+
+// 4. TEMPIO COMPLETO (frontone + 5 colonne + base)
+function stileTempio(xInizio, yInizio, larghezzaTempio, opzioni = {}) {
+  let t = stileMetricheTempio(xInizio, yInizio, larghezzaTempio, 5);
+  stileFrontone(xInizio, yInizio, larghezzaTempio, t.altezzaFrontone, opzioni);
+  stileBaseTempio(xInizio, t.yInizioBase, larghezzaTempio, t.spessoreBase, opzioni);
+
+  for (let i = 0; i < t.centriColonne.length; i++) {
+    push();
+      translate(t.centriColonne[i], t.yInizioColonne);
+      stileColonna(t.larghezzaColonna, t.altezzaColonne, opzioni);
+    pop();
+  }
+}

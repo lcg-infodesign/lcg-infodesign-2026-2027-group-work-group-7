@@ -176,56 +176,50 @@ function draw() {
   areaHover = -1;
   tooltipInfo = null;
 
-  // Variabili del Tempio
-  let altezzaFrontone = altezzaTempio * 0.25;
-  let spessoreBase = max(15, altezzaFrontone * 0.190);
-  let distanzaFrontoneColonne = max(6, altezzaTempio * 0.0125);
-  let altezzaColonne = altezzaTempio - altezzaFrontone - spessoreBase - distanzaFrontoneColonne;
-
-  let yInizioColonne = yInizioTempio + altezzaFrontone + distanzaFrontoneColonne;
-  let yInizioBase = yInizioColonne + altezzaColonne;
-  let yFineBase = yInizioBase + spessoreBase;
+  // Variabili del Tempio (calcolate da style.js)
+  let t = stileMetricheTempio(xInizioTempio, yInizioTempio, larghezzaTempio, datiMacro.length);
 
   // Testi
   disegnaTesti();
 
-  // Triangolo in alto
-  disegnaFrontone(
+  // Triangolo in alto (da style.js)
+  stileFrontone(
     xInizioTempio,
     yInizioTempio,
     larghezzaTempio,
-    altezzaFrontone
+    t.altezzaFrontone
   );
 
-  // Ultima fascia in basso
-  disegnaBase(
+  // Ultima fascia in basso (da style.js)
+  stileBaseTempio(
     xInizioTempio,
-    yInizioBase,
+    t.yInizioBase,
     larghezzaTempio,
-    spessoreBase
+    t.spessoreBase
   );
 
   // Scala di riferimento a sinistra
   disegnaScalaSinistra(
     xInizioTempio,
-    yInizioColonne,
+    t.yInizioColonne,
     larghezzaTempio,
-    altezzaColonne,
-    yInizioBase
+    t.altezzaColonne,
+    t.yInizioBase,
+    t.larghezzaColonna
   );
 
   // Colonne del tempio
   disegnaColonne(
     xInizioTempio,
-    yInizioColonne,
+    t.yInizioColonne,
     larghezzaTempio,
-    altezzaColonne,
-    yInizioBase,
-    spessoreBase
+    t.altezzaColonne,
+    t.yInizioBase,
+    t.spessoreBase
   );
 
   // Linea del tempo in basso sotto la base del tempio
-  disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio);
+  disegnaTimelineBasso(xInizioTempio, t.yFineBase, larghezzaTempio);
 
   // Finestre dei valori al passaggio del mouse sulle barre
   if (tooltipInfo !== null) {
@@ -259,9 +253,8 @@ function disegnaTesti() {
     fill(178, 190, 206);
     textSize(14);
     text('Few irreplaceable sites in danger across global regions', xTitolo, yTitolo + 70);
-  pop();
 
-  // 4. Legenda categorie + siti in pericolo sotto il sottotitolo
+    // 4. Legenda categorie + siti in pericolo sotto il sottotitolo
     let yLegenda = yTitolo + 100;
     let dimensioneSwatch = 9; // quadratino/pallino colore
     let raggioAngolo = 2;
@@ -315,34 +308,17 @@ function disegnaTesti() {
 }
 
 // SCALA QUANTITÀ A SINISTRA DEL TEMPIO 
-function disegnaScalaSinistra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase) {
+function disegnaScalaSinistra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, larghezzaColonna) {
   push();
     let valoreMax = 450;
     let steps = [50, 100, 200, 300, 400, 450];
 
-    // Stesse proporzioni di disegnaColonna per allineare perfettamente gli step alle barre
-    let altezzaTotale = max(80, yInizioBase - yInizioColonne);
-    let altezzaCapitello = altezzaTotale * 0.105;
-    let altezzaPiede = altezzaTotale * 0.063;
-    let distanzaPiedeBase = max(4, altezzaTotale * 0.02);
-    let distanzaFrontoneColonne = max(4, altezzaTotale * 0.02);
-    let spazioStacco = max(1.5, altezzaCapitello * 0.06);
+    // Stesse proporzioni di stileColonna (da style.js) per allineare perfettamente gli step alle barre
+    let colW = larghezzaColonna || larghezzaTempio * (175 / 1300);
+    let m = stileMetricheColonna(colW, yInizioBase - yInizioColonne);
 
-    let yInizioFusto = altezzaCapitello + 10;
-    let yFineFusto = altezzaTotale - distanzaPiedeBase - altezzaPiede;
-
-    let yAbacoAlto = distanzaFrontoneColonne;
-    let hAbacoAlto = altezzaCapitello * 0.24;
-    let yAbacoBasso = yAbacoAlto + hAbacoAlto + spazioStacco;
-    let hAbacoBasso = altezzaCapitello * 0.24;
-    let hCollarino = altezzaCapitello * 0.12;
-    let yCorpo = yAbacoBasso + hAbacoBasso + spazioStacco;
-    let yFineCorpo = max(yCorpo + 16, yInizioFusto - hCollarino);
-    let yCollarino = yFineCorpo + spazioStacco;
-    let yInizioLinee = yCollarino + hCollarino + 1;
-
-    let altezzaMaxBarre = max(10, (yFineFusto + 3) - yInizioLinee);
-    let yZeroSchermo = yInizioColonne + (yFineFusto + 4);
+    let altezzaMaxBarre = m.altezzaFusto;
+    let yZeroSchermo = yInizioColonne + m.yBotFusto + 1;
 
     textFont(fontFuturaLight);
     textSize(max(11, larghezzaTempio * 0.012));
@@ -569,77 +545,6 @@ function mouseWheel(event) {
   }
 }
 
-// 1. DISEGNA FRONTONE
-function disegnaFrontone (xInizioTempio, yInizioTempio,larghezzaTempio, altezzaFrontone) {
-  push ();
-    noStroke ();
-    fill (coloreTempioChiaro);
-
-    let xCentro = xInizioTempio + larghezzaTempio / 2;
-    let angoloGradi = 12; // Inclinazione verso il basso ai lati
-    let angoloRad = radians(angoloGradi);
-
-    let spessoreFascia = max(10, altezzaFrontone * 0.125);
-    let distanzaTraFasce = altezzaFrontone * 0.225;
-
-    // Larghezza orizzontale finale (pk l'inclinazione rende il rettangolo più corto)
-    let lunghezzaBraccio = (larghezzaTempio / 2) / cos(angoloRad);
-
-    // Punta che si crea con l'inclinazione)
-    let yPunta1 = yInizioTempio;
-    let yPunta2 = yPunta1 + distanzaTraFasce;
-
-    // FASCIA SUPERIORE
-      // Lato sinistro: parte da xCentro e scende verso sinistra (-angoloRad)
-      push();
-      translate(xCentro, yPunta1); // ci spostiamo al centro, dove c'è la punta.
-      rotate(-angoloRad); // ruoto per dare l'inclinazione
-      rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia); // parte dalla - lunghezza braccio fino al centro, larghezza e altezza.
-      pop();
-
-      // Lato destro: parte da xCentro e scende verso destra (+angoloRad)
-      push();
-      translate(xCentro, yPunta1);
-      rotate(angoloRad);
-      rect(0, 0, lunghezzaBraccio, spessoreFascia);
-      pop();
-
-    // FASCIA INFERIORE
-    // Lato sinistro
-      push();
-      translate(xCentro, yPunta2);
-      rotate(-angoloRad);
-      rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia);
-      pop();
-
-      // Lato destro
-      push();
-      translate(xCentro, yPunta2);
-      rotate(angoloRad);
-      rect(0, 0, lunghezzaBraccio, spessoreFascia);
-      pop();
-
-      // Taglio orizzontale (per fare il frontone come nel logo)
-      let spostamentoTaglioOrizzontale = altezzaFrontone * 0.60;
-      let yTgalioOrizzontale = yPunta2 + spostamentoTaglioOrizzontale
-      let AltezzaRettangoloTaglio = altezzaFrontone;
-
-      push ();
-      noStroke ();
-      fill (coloreSfondo);
-      rect (xInizioTempio,yTgalioOrizzontale,larghezzaTempio, AltezzaRettangoloTaglio)
-      pop ();
-
-    // FASCIA ORIZZONTALE
-      push();
-      rectMode(CENTER);
-      translate(xCentro, yPunta1 + altezzaFrontone);
-      rect(0, 0, larghezzaTempio - 10, spessoreFascia);
-      pop();
-
-    pop();
-}
-
 // 2. IMPOSTA LA DISPOSIZIONE DELLE COLONNE
 function disegnaColonne ( xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, spessoreBase) {
   push ();
@@ -678,7 +583,7 @@ function disegnaColonne ( xInizioTempio, yInizioColonne, larghezzaTempio, altezz
       }
     }
 
-    // Ciclo for per disegnare le 6 colonne
+    // Ciclo for per disegnare le colonne
     for (let i = 0; i < numeroColonne; i++){
       let ColonnaEDistanza = larghezzaColonna + distanzaTraColonne;
       let xColSinistra = (xInizioTempio + margineLato) + i * ColonnaEDistanza; // disegna all'inizio del Tempio
@@ -701,120 +606,15 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
   push ();
   rectMode (CORNER);
   noStroke ();
-    
-    let colTempioAlpha = color(coloreTempioChiaro);
-    colTempioAlpha.setAlpha(alphaColonna);
 
     let colTestoAlpha = color('white');
     colTestoAlpha.setAlpha(alphaColonna);
 
-  // Altezza totale disponibile fino alla base del tempio (o altezzaColonne)
-    // max => prende il numero più grande di quelli presenti.
-    let altezzaTotale = max(80, altezzaDisponibile);
+    // Architettura della colonna (capitello, fusto e piede) da style.js
+    stileColonna(larghezzaColonna, altezzaDisponibile, { alpha: alphaColonna });
 
-    // Suddivisione verticale interna della colonna
-    let altezzaCapitello = altezzaTotale * 0.105;
-    let altezzaPiede = altezzaTotale * 0.063;
-    let distanzaPiedeBase = max(4, altezzaTotale * 0.02);
-    let distanzaFrontoneColonne = max(4, altezzaTotale * 0.02);
-
-    let larghezzaCapitello = larghezzaColonna * 1.1;
-
-    let yInizioFusto = altezzaCapitello + 10;
-    let yFineFusto = altezzaTotale - distanzaPiedeBase - altezzaPiede;
-
-    // 3.1 CAPITELLO COLONNA
-      // formato da 5 parti (abacoAlto, abacoBasso, Corpo, FasceOrizzontali, CollarinoFusto)
-      push ();
-        noStroke ();
-        fill (colTempioAlpha);
-
-        // 3.1.1 abacoAlto (con estremi leggermente inclinati)
-          let hAbacoAlto = altezzaCapitello * 0.24;
-          let wAltoSopra = larghezzaCapitello * 0.88; // bordo superiore leggermente più stretto
-          let wAltoSotto = larghezzaCapitello * 0.96; // base leggermente più ampia
-          let yAbacoAlto = 0 + distanzaFrontoneColonne;
-
-          quad(
-            -wAltoSopra / 2, yAbacoAlto,                   // alto-sinistra
-            wAltoSopra / 2, yAbacoAlto,                    // alto-destra
-            wAltoSotto / 2, yAbacoAlto + hAbacoAlto,       // basso-destra
-            -wAltoSotto / 2, yAbacoAlto + hAbacoAlto       // basso-sinistra
-          );
-
-        // 3.1.2 abacoBasso (fascia sottile subito sotto, separata da un piccolo stacco)
-          let spazioStacco = max(1.5, altezzaCapitello * 0.06); // piccola riga/stacco orizzontale come nell'immagine
-          let yAbacoBasso = yAbacoAlto + hAbacoAlto + spazioStacco;
-          let hAbacoBasso = altezzaCapitello * 0.24;
-          let wBassoSopra = larghezzaCapitello * 0.96;
-          let wBassoSotto = larghezzaCapitello * 0.88;
-
-          quad(
-            -wBassoSopra / 2, yAbacoBasso,                // alto-sinistra
-            wBassoSopra / 2, yAbacoBasso,                 // alto-destra
-            wBassoSotto / 2, yAbacoBasso + hAbacoBasso,   // basso-destra
-            -wBassoSotto / 2, yAbacoBasso + hAbacoBasso   // basso-sinistra
-          );
-
-        // 3.1.3 Corpo (parte centrale del capitello)
-          let hCollarino = altezzaCapitello * 0.12;
-          let yCorpo = yAbacoBasso + hAbacoBasso + spazioStacco;
-          // Arriva fino a poco sopra il collarino, rispettando altezzaCapitello
-          let yFineCorpo = max(yCorpo + 16, yInizioFusto - hCollarino);
-          let hCorpo = yFineCorpo - yCorpo;
-
-          let wCorpoSopra = max(10, wBassoSotto - larghezzaColonna * 0.06);
-          let wCorpoSotto = larghezzaColonna * 0.60;
-          let yMeta = yCorpo + hCorpo * 0.5;
-          let wMeta = (wCorpoSopra + wCorpoSotto) * 0.45; // leggermente più stretto a metà per dare la curva
-
-          fill(colTempioAlpha);
-          // per creare una forma con i lati "curvilinei" devo usare una beginShape
-          beginShape();
-            // Lato destro (dall'alto verso il basso)
-            vertex(-wCorpoSopra / 2, yCorpo);
-            vertex( wCorpoSopra / 2, yCorpo);
-            vertex( wMeta / 2, yMeta);
-            vertex( wCorpoSotto / 2, yFineCorpo);
-
-            // Lato sinistro (dal basso verso l'alto)
-            vertex(-wCorpoSotto / 2, yFineCorpo);
-            vertex(-wMeta / 2, yMeta);
-          endShape(CLOSE);
-
-        // 3.1.4 FasceOrizzontali
-          push ();
-          noStroke();
-          fill(coloreSfondo);
-          let hFascia = spazioStacco;
-          let wFascia = (wCorpoSopra + wCorpoSotto) / 2;
-          rect(-wFascia / 2, yCorpo + hCorpo * 0.35, wFascia, hFascia);
-          pop ();
-
-        // 3.1.5 Collarino Fusto (fascia finale che chiude il capitello)
-          let wCollarino = max(8, wFascia - larghezzaColonna * 0.09);
-          let yCollarino = yFineCorpo + spazioStacco;
-          rect(-wCollarino / 2, yCollarino, wCollarino, hCollarino);
-      pop ();
-
-    // 3.2 FUSTO COLONNA
-      push ();
-        stroke(colTempioAlpha);
-        let spessoreLineaFusto = max(1.5, larghezzaColonna * 0.01875);
-        strokeWeight(spessoreLineaFusto);
-
-        let numeroLinee = 6;
-        let larghezzaFasciaLinee = larghezzaColonna / 2;
-        let xInizioFusto = -larghezzaFasciaLinee / 2;
-        let spazioTraLinee = larghezzaFasciaLinee / (numeroLinee - 1);
-        let yInizioLinee = yCollarino + hCollarino + 1;
-
-        // ciclo for che disegna tutte le linee
-        for (let j = 0; j < numeroLinee; j++) {
-          let xLinea = xInizioFusto + j * spazioTraLinee;
-          line(xLinea, yInizioLinee, xLinea, yFineFusto + 3);
-        }
-      pop ();
+    // Quote interne del fusto (da style.js) per posizionare le barre dati
+    let m = stileMetricheColonna(larghezzaColonna, altezzaDisponibile);
 
     //BARRE DATI
       push();
@@ -823,9 +623,8 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
 
         let valoreMax = 500; // Valore di riferimento massimo sulla scala dei dati: Il numero massimo di siti corrispondono all'altezza massima disponibile
         // Calcola l'altezza massima che può raggiungere una barra lungo il fusto:
-        // prende la distanza tra la base delle linee (yFineFusto + 3) e il loro inizio alto (yInizioFusto + spazioStacco),
-        let altezzaMaxBarre = max(10, (yFineFusto + 3) - yInizioLinee);
-        
+        // prende la distanza tra la base delle linee e il loro inizio alto
+        let altezzaMaxBarre = m.altezzaFusto;
 
         let serie = [
           { nome: 'Cultural sites', val: datiArea.culturali, pericolo: datiArea.culturaliPericolo, col: '#EBBF44' },
@@ -836,7 +635,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
         // Spazi centrali tra le linee: indici 1, 2 e 3 (su 5 spazi totali tra 6 linee)
         let colorePericolo = '#ff1500';
         let indiciSpaziCentrali = [1, 2, 3];
-        let larghezzaBarra = max(2, spazioTraLinee - 3); // larghezza tra una linea e l'altra (tolto lo spessore linea)
+        let larghezzaBarra = max(2, m.spazioTraLinee - 3); // larghezza tra una linea e l'altra (tolto lo spessore linea)
 
         let localMouseX = mouseX - xCentroColonna;
         let localMouseY = mouseY - yInizioColonne;
@@ -852,12 +651,12 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
           }
 
           let indiceSpazio = indiciSpaziCentrali[b];
-          let xBarra = xInizioFusto + indiceSpazio * spazioTraLinee + 1.5;
-          let yBaseBarra = yFineFusto + 4 - hBarra;
+          let xBarra = m.xInizioFusto + indiceSpazio * m.spazioTraLinee + 1.5;
+          let yBaseBarra = m.yBotFusto + 1 - hBarra;
 
           // La barra totale va sempre da yBaseBarra a yFondoTotale
           let yCimaTotale = yBaseBarra;
-          let yFondoTotale = yFineFusto + 4;
+          let yFondoTotale = m.yBotFusto + 1;
 
           let barraSottoMouse = false;
           if (
@@ -872,18 +671,18 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
           let totaleArea = datiArea.culturali + datiArea.naturali + datiArea.misti;
 
           if (barraSottoMouse) {
-          tooltipInfo = {
-            area: datiArea.label,
-            categoria: serie[b].nome,
-            labelPericolo: serie[b].nome + ' in pericolo',
-            totale: serie[b].val,
-            pericolo: serie[b].pericolo,
-            totaleArea: totaleArea,
-            colore: serie[b].col,
-            x: mouseX,
-            y: mouseY
-          };
-        }
+            tooltipInfo = {
+              area: datiArea.label,
+              categoria: serie[b].nome,
+              labelPericolo: serie[b].nome + ' in pericolo',
+              totale: serie[b].val,
+              pericolo: serie[b].pericolo,
+              totaleArea: totaleArea,
+              colore: serie[b].col,
+              x: mouseX,
+              y: mouseY
+            };
+          }
 
           let cCat = color(serie[b].col);
           cCat.setAlpha(alphaColonna);
@@ -919,40 +718,6 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
           }
         }
       pop();
-
-
-    // 3.3 PIEDE COLONNA
-      push ();
-        noStroke();
-        fill(colTempioAlpha);
-
-        let staccoPiede = 3;
-        let y0 = yFineFusto; 
-        let hUtilePiede = max(12, altezzaPiede - staccoPiede * 3);
-
-        // 1. Gradino orizzontale
-        let y1 = y0 + hUtilePiede * 0.20 + staccoPiede;
-        let h1 = hUtilePiede * 0.2;
-        let w1 = larghezzaColonna * 0.60;
-        rect(-w1 / 2, y1 - staccoPiede , w1, 6);
-
-        // 2. Tratto trapezoidale inclinato verso l'esterno
-        let y2 = y1 + h1 + staccoPiede;
-        let h2 = hUtilePiede * 0.34;
-        let w2Sopra = w1 * 0.92;
-        let w2Sotto = larghezzaCapitello * 0.80;
-        quad(
-          -w2Sopra / 2, y2,
-           w2Sopra / 2, y2,
-           w2Sotto / 2, y2 + h2,
-          -w2Sotto / 2, y2 + h2
-        );
-
-        // 3. Base finale del piede
-        let y3 = y2 + h2 + staccoPiede;
-        let w3 = larghezzaCapitello * 0.84;
-        rect(-w3 / 2, y3, w3, hUtilePiede * 0.20);
-       pop ();
   pop ();
 
   push();
@@ -960,18 +725,7 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
       fill(colTestoAlpha);
       textAlign(CENTER, CENTER);
       textSize(max(12, larghezzaColonna * 0.075));
-      text(datiArea.label, 0, altezzaTotale + spessoreBase / 2);
-  pop();
-}
-
-
-// 3. DISEGNA BASE 
-function disegnaBase (xInizioTempio, yInizioBase,larghezzaTempio, spessoreBase) {
-  push ();
-    noStroke ();
-    fill (coloreTempioChiaro);
-    // FASCIA ORIZZONTALE
-      rect(xInizioTempio, yInizioBase, larghezzaTempio, spessoreBase);
+      text(datiArea.label, 0, m.altezzaTotale + spessoreBase / 2);
   pop();
 }
 
@@ -1064,12 +818,4 @@ function disegnaTooltip(info) {
     fill(info.pericolo > 0 ? '#ff8578' : color(168, 182, 200));
     text(info.pericolo + ' in danger', boxX + 118, boxY + 125);
   pop();
-}
-
-// click per andare alla meso
-function mousePressed() {
-  if (areaHover !== -1) {
-    let codiceScelto = datiMacro[areaHover].code; // Es: 'EUR', 'NA', 'APA', 'LAC', 'AFR', 'ARB'
-    window.location.href = 'meso.html?area=' + encodeURIComponent(codiceScelto);
-  }
 }
