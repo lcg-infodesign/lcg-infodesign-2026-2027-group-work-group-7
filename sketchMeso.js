@@ -1,14 +1,10 @@
 
-// 1. COLORI PRINCIPALI (uguali alla pagina Macro)
-let coloreSfondo   = STILE.colori.sfondo;
-let coloreTempio   = STILE.colori.tempio;
-let colorePericolo = STILE.colori.pericolo;
-let coloreCulturale = STILE.colori.culturale;
-let coloreNaturale  = STILE.colori.naturale;
-let coloreMisto     = STILE.colori.misto;
+// ============================================================
+// 1. IMPOSTAZIONI GENERALI E DATI DEL RADAR
+// ============================================================
 
-// Nomi delle macro-regioni per il titolo
-let nomiRegioni = {
+// Nomi completi delle macro-regioni mostrati nel titolo
+const NOMI_REGIONI = {
   EUR: 'EUROPE',
   AMR: 'AMERICAS',
   APA: 'ASIA AND PACIFIC',
@@ -16,79 +12,71 @@ let nomiRegioni = {
   ARB: 'ARAB STATES'
 };
 
-// 2. IMPOSTAZIONI DEL RADAR (5 cerchi dal più interno al più esterno)
-let raggiCerchi   = [0.28, 0.46, 0.64, 0.82, 1.0];
-let opacitaCerchi = [35, 80, 135, 195, 255];
-let spessoreCerchi = [1, 1.3, 1.7, 2.1, 2.3];
-let coloriPallini = STILE.colori.livelli;
-let scalaPallini  = [0.58, 0.76, 0.96, 1.20, 1.48];
+// Parametri dei 5 cerchi concentrici del radar (dal più interno al più esterno)
+const RAGGI_CERCHI = [0.28, 0.46, 0.64, 0.82, 1.0];
+const OPACITA_CERCHI = [40, 50, 60, 70, 80];
+const SPESSORE_CERCHI = [1, 1.3, 1.7, 2.1, 2.3];
+const SCALA_PALLINI = [0.58, 0.76, 0.96, 1.20, 1.48];
 
-// Le 8 categorie di pericolo intorno al radar (con angolo in gradi)
-let categorieRadar = [
+// Le 8 categorie di pericolo disposte intorno al radar
+const CATEGORIE_RADAR = [
   {
     testo: 'Armed Conflict &\nInstability',
     icona: 'bomba',
-    dx: 0, dy: -1.32, angolo: -90,
     chiaveCSV: 'Armed Conflict & Instability',
     descrizione: 'Direct war damage, military occupation, civil unrest and breakdown of heritage protection.'
   },
   {
     testo: 'Social, Tourism &\nPollution Pressure',
     icona: 'persone',
-    dx: 1.16, dy: -0.88, angolo: -45,
     chiaveCSV: 'Social, Tourism & Pollution Pressure',
     descrizione: 'Mass tourism impacts, demographic pressure, solid waste and environmental pollution.'
   },
   {
     testo: 'Urban Development &\nInfrastructure',
     icona: 'palazzo',
-    dx: 1.52, dy: 0, angolo: 0,
     chiaveCSV: 'Urban Development & Infrastructure',
     descrizione: 'Unregulated urban expansion, roads, dams and large infrastructure encroaching on sites.'
   },
   {
     testo: 'Climate Change &\nNatural Phenomena',
     icona: 'clima',
-    dx: 1.22, dy: 0.94, angolo: 45,
     chiaveCSV: 'Climate Change & Natural Phenomena',
     descrizione: 'Severe droughts, flooding, desertification, erosion and extreme weather events.'
   },
   {
     testo: 'Management & Institutional\nDeficiencies',
     icona: 'bilancia',
-    dx: 0, dy: 1.32, angolo: 90,
     chiaveCSV: 'Management & Institutional Deficiencies',
     descrizione: 'Lack of updated management plans, weak legal frameworks, funding and staff shortages.'
   },
   {
     testo: 'Land Use &\nBiological Pressure',
     icona: 'trattore',
-    dx: -1.22, dy: 0.94, angolo: 135,
     chiaveCSV: 'Land Use & Biological Pressure',
     descrizione: 'Agricultural encroachment, illegal grazing, deforestation and invasive species.'
   },
   {
     testo: 'Extractive Activities\n& Energy',
     icona: 'fulmine',
-    dx: -1.50, dy: 0, angolo: 180,
     chiaveCSV: 'Extractive Activities & Energy',
     descrizione: 'Mining concessions, oil and gas exploration, and energy extraction inside or near sites.'
   },
   {
     testo: 'Illegal Activities',
     icona: 'manette',
-    dx: -1.16, dy: -0.86, angolo: -135,
     chiaveCSV: 'Illegal Activities',
     descrizione: 'Commercial poaching, wildlife trafficking, illegal logging and looting of artifacts.'
   }
 ];
 
 
-// 3. VARIABILI PER I DATI E I FONT
+// ============================================================
+// 2. VARIABILI DI STATO (DATI E INTERAZIONE)
+// ============================================================
 let tabellaUnesco;
-let fontFuturaBold, fontFuturaDemi, fontFuturaBook, fontUrbanic;
+let codiceRegione = 'AFR'; // Regione predefinita
 
-let codiceRegione = 'AFR'; // Regione mostrata di default
 let datiColonna = {
   etichetta: 'AFRICA',
   culturali: 0, naturali: 0, misti: 0,
@@ -96,64 +84,62 @@ let datiColonna = {
 };
 
 let sitiInPericolo = []; // Elenco dei siti sul radar e nella graduatoria
-let classificaPaesi = []; // Elenco dei paesi per il grafico in basso a destra
+let classificaPaesi = []; // Classifica dei Paesi più colpiti
 
-// Variabili per interazione (mouse, scroll, tooltip)
+// Variabili per mouse, hover e scorrimento
 let sitoEvidenziato = null;
 let sitoCliccato = null;
 let ultimoSitoRadar = null;
 let tooltipColonna = null;
 let tooltipCategoria = null;
-let categoriaAttiva  = null;
+let categoriaAttiva = null;
 
 let scorrimentoLista = 0;
 let scorrimentoMassimo = 0;
 let trascinandoBarra = false;
-let barraInfo = null; // Salva la posizione della barra di scorrimento
+let barraInfo = null;
 
-// SETUP
 
+// ============================================================
+// 3. SETUP E RIDIMENSIONAMENTO FINESTRA
+// ============================================================
 async function setup() {
-  let altezzaBarraNav = document.querySelector('nav, header')?.offsetHeight || 0;
-  let canvas = createCanvas(windowWidth, windowHeight - altezzaBarraNav);
-  canvas.style('display', 'block');
+  // Crea il canvas sotto la navbar usando la funzione di style.js
+  createCanvas(windowWidth, windowHeight - stileAltezzaNav());
 
-  // Controlla se nella URL è stato passato ?area= 
-  let parametriUrl = new URLSearchParams(window.location.search);
-  let areaScelta = parametriUrl.get('area');
-  if (areaScelta && nomiRegioni[areaScelta.toUpperCase()]) {
+  // Legge l'eventuale parametro ?area= dall'URL (es. meso.html?area=EUR)
+  let areaScelta = new URLSearchParams(window.location.search).get('area');
+  if (areaScelta && NOMI_REGIONI[areaScelta.toUpperCase()]) {
     codiceRegione = areaScelta.toUpperCase();
   }
 
-  // Carica tabella CSV e font
-  tabellaUnesco  = await loadTable('assets/dataset.csv', ',', 'header');
-  fontFuturaBold = await loadFont(STILE.fileFont.bold);
-  fontFuturaDemi = await loadFont(STILE.fileFont.demi);
-  fontFuturaBook = await loadFont(STILE.fileFont.book);
-  fontUrbanic    = await loadFont(STILE.fileFont.urbanic);
+  // Carica il CSV e tutti i font condivisi tramite style.js
+  tabellaUnesco = await loadTable('assets/dataset.csv', ',', 'header');
+  await caricaFontStile();
 
   preparaDati(codiceRegione);
 }
 
 function windowResized() {
-  let altezzaBarraNav = document.querySelector('nav, header')?.offsetHeight || 0;
-  resizeCanvas(windowWidth, windowHeight - altezzaBarraNav);
+  resizeCanvas(windowWidth, windowHeight - stileAltezzaNav());
 }
 
-// PREPARAZIONE DATI DAL CSV
 
+// ============================================================
+// 4. LETTURA E PREPARAZIONE DATI DAL CSV
+// ============================================================
 function preparaDati(regione) {
-  datiColonna.etichetta = nomiRegioni[regione] || regione;
+  datiColonna.etichetta = NOMI_REGIONI[regione] || regione;
   let conteggioPerStato = {};
 
-  // 1. Legge tutte le righe del CSV
+  // A. Filtra le righe della regione scelta
   for (let r = 0; r < tabellaUnesco.getRowCount(); r++) {
     if (tabellaUnesco.getString(r, 'Region_Code').trim() !== regione) continue;
 
     let categoria = tabellaUnesco.getString(r, 'Category').trim();
     let inPericolo = tabellaUnesco.getString(r, 'Danger').trim().toUpperCase() === 'TRUE';
 
-    // Conta i siti per la colonna a sinistra
+    // Aggiorna i totali per la colonna architettonica a sinistra
     if (categoria === 'Cultural') {
       datiColonna.culturali++;
       if (inPericolo) datiColonna.culturaliPericolo++;
@@ -165,36 +151,34 @@ function preparaDati(regione) {
       if (inPericolo) datiColonna.mistiPericolo++;
     }
 
-    // Se il sito è in pericolo, lo aggiunge al radar e alla graduatoria
+    // Se il sito è in pericolo, lo prepara per il radar e la lista
     if (inPericolo) {
-      let nome = tabellaUnesco.getString(r, 'Name').trim();
       let stato = tabellaUnesco.getString(r, 'States_Parties').trim();
-      let macrocategoria = tabellaUnesco.getString(r, 'Danger_Primary_Macrocategory').trim();
       let punteggio = parseFloat(tabellaUnesco.getString(r, 'Danger_Severity_Score').replace(',', '.')) || 3.0;
 
-      // Sceglie il cerchio (da 0 = interno a 4 = esterno) in base al punteggio
-      let livelloCerchio = 0;
-      if (punteggio >= 4.0) livelloCerchio = 4;
-      else if (punteggio >= 3.5) livelloCerchio = 3;
-      else if (punteggio >= 3.1) livelloCerchio = 2;
-      else if (punteggio >= 2.7) livelloCerchio = 1;
+      // Sceglie il cerchio (0 = interno, 4 = esterno) in base alla gravità
+      let livello = 0;
+      if (punteggio >= 4.0) livello = 4;
+      else if (punteggio >= 3.5) livello = 3;
+      else if (punteggio >= 3.1) livello = 2;
+      else if (punteggio >= 2.7) livello = 1;
 
-      // Colore categoria (giallo = culturale, verde = naturale, azzurro = misto)
-      let colCat = coloreCulturale;
-      if (categoria === 'Natural') colCat = coloreNaturale;
-      if (categoria === 'Mixed') colCat = coloreMisto;
+      // Associa il colore della categoria usando la palette di STILE
+      let nomeColoreCategoria = 'culturale';
+      if (categoria === 'Natural') nomeColoreCategoria = 'naturale';
+      if (categoria === 'Mixed') nomeColoreCategoria = 'misto';
 
       sitiInPericolo.push({
         id: tabellaUnesco.getString(r, 'ID').trim(),
-        nome: nome,
+        nome: tabellaUnesco.getString(r, 'Name').trim(),
         stato: stato,
-        macrocategoria: macrocategoria,
+        macrocategoria: tabellaUnesco.getString(r, 'Danger_Primary_Macrocategory').trim(),
         punteggio: punteggio,
-        livello: livelloCerchio,
-        colorePallino: coloriPallini[livelloCerchio],
-        coloreCategoria: colCat,
+        livello: livello,
+        colorePallino: STILE.colori.livelli[livello],
+        coloreCategoria: STILE.colori[nomeColoreCategoria],
         angolo: -90,
-        raggio: raggiCerchi[livelloCerchio]
+        raggio: RAGGI_CERCHI[livello]
       });
 
       // Conta quanti siti in pericolo ha ogni Stato
@@ -205,27 +189,33 @@ function preparaDati(regione) {
     }
   }
 
-  // 2. Ordina i siti dal più grave (#1) al meno grave
+  // B. Ordina i siti dal più grave (#1) al meno grave
   sitiInPericolo.sort((a, b) => b.punteggio - a.punteggio);
-  for (let i = 0; i < sitiInPericolo.length; i++) {
-    sitiInPericolo[i].posizione = i + 1;
-  }
+  sitiInPericolo.forEach((sito, i) => sito.posizione = i + 1);
 
-   // 3. Calcola l'ampiezza strettamente necessaria a ogni spicchio e allarga gli altri
+  // C. Calcola gli angoli degli 8 spicchi e distribuisce i pallini senza sovrapporli
+  calcolaSpicchiRadar();
+
+  // D. Ordina i Paesi dal più colpito al meno colpito
+  classificaPaesi = Object.entries(conteggioPerStato)
+    .map(([paese, totale]) => ({ paese, totale }))
+    .sort((a, b) => b.totale - a.totale);
+}
+
+function calcolaSpicchiRadar() {
   let aperturaNecessaria = [];
   let sommaNecessaria = 0;
 
-  // Per ogni categoria calcola esattamente quanti gradi servono al suo cerchio più affollato
-  for (let cat of categorieRadar) {
+  for (let cat of CATEGORIE_RADAR) {
     let gradiRichiesti = 0;
 
     for (let liv = 0; liv <= 4; liv++) {
       let n = sitiInPericolo.filter(s => s.macrocategoria === cat.chiaveCSV && s.livello === liv).length;
       if (n > 0) {
-        let diametroRelativo = 0.092 * scalaPallini[liv];
-        let passoAngolare = degrees(diametroRelativo / raggiCerchi[liv]) * 1.15;
-        let ingombroCerchio = (n - 1) * passoAngolare + degrees(diametroRelativo / raggiCerchi[liv]) + 8;
-        if (ingombroCerchio > gradiRichiesti) gradiRichiesti = ingombroCerchio;
+        let diametroRelativo = 0.092 * SCALA_PALLINI[liv];
+        let passoAngolare = degrees(diametroRelativo / RAGGI_CERCHI[liv]) * 1.15;
+        let ingombroCerchio = (n - 1) * passoAngolare + degrees(diametroRelativo / RAGGI_CERCHI[liv]) + 8;
+        gradiRichiesti = max(gradiRichiesti, ingombroCerchio);
       }
     }
 
@@ -233,53 +223,41 @@ function preparaDati(regione) {
     sommaNecessaria += gradiRichiesti;
   }
 
-  // Tutto lo spazio avanzato sui 360° viene diviso equamente tra tutti gli 8 spicchi
   let spazioAvanzato = max(0, 360 - sommaNecessaria);
-  let bonusPerSpicchio = spazioAvanzato / categorieRadar.length;
+  let bonusPerSpicchio = spazioAvanzato / CATEGORIE_RADAR.length;
   let fattoreScala = sommaNecessaria > 360 ? 360 / sommaNecessaria : 1;
-
   let angoloCorrente = -112.5;
 
-  for (let c = 0; c < categorieRadar.length; c++) {
-    let cat = categorieRadar[c];
+  for (let c = 0; c < CATEGORIE_RADAR.length; c++) {
+    let cat = CATEGORIE_RADAR[c];
     let ampiezza = (aperturaNecessaria[c] * fattoreScala) + bonusPerSpicchio;
 
     cat.angoloInizio = angoloCorrente;
-    cat.angoloFine   = angoloCorrente + ampiezza;
+    cat.angoloFine = angoloCorrente + ampiezza;
     cat.angoloCentro = angoloCorrente + ampiezza / 2;
 
-    // Posiziona i pallini compatti al centro dello spicchio
+    // Posiziona i pallini al centro dello spicchio
     for (let liv = 0; liv <= 4; liv++) {
       let gruppo = sitiInPericolo.filter(s => s.macrocategoria === cat.chiaveCSV && s.livello === liv);
       let n = gruppo.length;
       if (n === 0) continue;
 
-      let diametroRelativo = 0.092 * scalaPallini[liv];
-      let passoAngolare = degrees(diametroRelativo / raggiCerchi[liv]) * 1.15;
+      let diametroRelativo = 0.092 * SCALA_PALLINI[liv];
+      let passoAngolare = degrees(diametroRelativo / RAGGI_CERCHI[liv]) * 1.15;
       let margineRaggio = min(ampiezza * 0.16, 6);
       let spazioMax = max(0, ampiezza - margineRaggio * 2);
       let aperturaTotale = min(spazioMax, (n - 1) * passoAngolare);
 
       let inizioUtile = cat.angoloCentro - aperturaTotale / 2;
-      let fineUtile   = cat.angoloCentro + aperturaTotale / 2;
+      let fineUtile = cat.angoloCentro + aperturaTotale / 2;
 
       for (let i = 0; i < n; i++) {
-        if (n === 1) {
-          gruppo[i].angolo = cat.angoloCentro;
-        } else {
-          gruppo[i].angolo = map(i, 0, n - 1, inizioUtile, fineUtile);
-        }
+        gruppo[i].angolo = (n === 1) ? cat.angoloCentro : map(i, 0, n - 1, inizioUtile, fineUtile);
       }
     }
 
     angoloCorrente += ampiezza;
   }
-
-
-  // 4. Ordina i paesi dal più colpito al meno colpito
-  classificaPaesi = Object.entries(conteggioPerStato)
-    .map(([paese, totale]) => ({ paese, totale }))
-    .sort((a, b) => b.totale - a.totale);
 }
 
 function abbreviaNomeStato(nome) {
@@ -288,103 +266,70 @@ function abbreviaNomeStato(nome) {
   if (nome === 'Central African Republic') return 'Central African Rep.';
   return nome;
 }
-function trovaSitoSopraLista(x, y, w, altezzaTotale) {
-  if (trascinandoBarra) return null;
-
-  let altBoxAlto = altezzaTotale * 0.58;
-  let yLista = y + 68;
-  let altLista = altBoxAlto - 80;
-  let larghCard = w - 38;
-
-  if (mouseX < x + 16 || mouseX > x + 16 + larghCard || mouseY < yLista || mouseY > yLista + altLista) {
-    return null;
-  }
-
-  for (let i = 0; i < sitiInPericolo.length; i++) {
-    let yCard = yLista + i * 78 - scorrimentoLista;
-    if (mouseY >= yCard && mouseY <= yCard + 68) {
-      return sitiInPericolo[i];
-    }
-  }
-  return null;
-}
+// ============================================================
+// 5. CICLO DI DISEGNO PRINCIPALE (DRAW)
+// ============================================================
 function draw() {
-  background(coloreSfondo);
-  if (!tabellaUnesco || !fontUrbanic) return;
-
-  tooltipColonna   = null;
+  background(stileColore('sfondo'));
+  if (!tabellaUnesco || !STILE.font.urbanic) return;
+  tooltipColonna = null;
   tooltipCategoria = null;
-
-  let larghezzaPannello = constrain(width * 0.25, 285, 380);
-  let xPannello = width - larghezzaPannello - 36;
+  // Misure principali del layout
+  let larghPannello = constrain(width * 0.25, 285, 380);
+  let xPannello = width - larghPannello - 36;
   let yPannello = height * 0.06;
-  let altezzaPannello = height * 0.88;
-
+  let altPannello = height * 0.88;
   let raggioRadar = min(width * 0.195, height * 0.295);
   let centroRadarX = width * 0.46;
   let centroRadarY = height * 0.45;
-
-  // 1. Controlla in anticipo se il mouse è su una scheda della lista o su uno spicchio
-  let sitoSopraLista = trovaSitoSopraLista(xPannello, yPannello, larghezzaPannello, altezzaPannello);
+  // 1. Controlla se il mouse è su una card della lista o su uno spicchio del radar
+  let sitoSopraLista = trovaSitoSopraLista(xPannello, yPannello, larghPannello, altPannello);
   let spicchioDalMouse = sitoSopraLista ? null : trovaSpicchioAttivo(centroRadarX, centroRadarY, raggioRadar);
-
-  // Se il mouse è su una scheda della lista, attiva automaticamente il suo spicchio
   if (sitoSopraLista) {
-    categoriaAttiva = categorieRadar.find(c => c.chiaveCSV === sitoSopraLista.macrocategoria) || null;
-    tooltipCategoria = null; // Non mostrare il tooltip categoria quando sei sulla lista
+    categoriaAttiva = CATEGORIE_RADAR.find(c => c.chiaveCSV === sitoSopraLista.macrocategoria) || null;
+    tooltipCategoria = null;
   } else {
     categoriaAttiva = spicchioDalMouse;
   }
-
-  // 2. Disegna gli elementi laterali
-  disegnaTitolo();
+  // 2. Disegna titolo (funzione pronta di style.js), legenda, colonna e pannello destro
+  stileTitoloPagina('UNESCO WORLD HERITAGE', datiColonna.etichetta);
   disegnaLegendaPericolo();
   disegnaColonna(width * 0.11, height * 0.18, constrain(width * 0.115, 120, 170), height * 0.63);
-  disegnaPannelloDestro(xPannello, yPannello, larghezzaPannello, altezzaPannello, sitoSopraLista);
-
-   // 3. Se c'è un focus attivo (da lista o da spicchio), rende trasparente tutto il resto della pagina
+  disegnaPannelloDestro(xPannello, yPannello, larghPannello, altPannello);
+  // 3. Se c'è un focus attivo, oscura leggermente lo sfondo usando il velo di style.js
   if (categoriaAttiva || sitoSopraLista) {
     push();
     noStroke();
-    fill(16, 21, 36, 175);
+    stileFill('velo');
     rect(0, 0, width, height);
     pop();
   }
-
-  // 4. Disegna il Radar in primo piano (così lo spicchio e il pallino brillano sopra la velatura)
+  // 4. Disegna il radar sopra la velatura
   let sitoSopraRadar = disegnaRadar(centroRadarX, centroRadarY, raggioRadar, categoriaAttiva, sitoSopraLista);
-
-  // Scorrimento automatico lista quando passi su un pallino del radar
+  // Scorre automaticamente la lista quando passi su un pallino del radar
   if (sitoSopraRadar && sitoSopraRadar !== ultimoSitoRadar) {
-    let altListaVisibile = altezzaPannello * 0.58 - 82;
-    let indice = sitiInPericolo.indexOf(sitoSopraRadar);
-    let yCardNellaLista = indice * 78;
-
+    let altListaVisibile = altPannello * 0.58 - 82;
+    let yCardNellaLista = sitiInPericolo.indexOf(sitoSopraRadar) * 78;
     if (yCardNellaLista < scorrimentoLista || yCardNellaLista + 68 > scorrimentoLista + altListaVisibile) {
       scorrimentoLista = yCardNellaLista - altListaVisibile / 2 + 34;
     }
   }
   ultimoSitoRadar = sitoSopraRadar;
-
-  // 5. Ridisegna in primo piano sopra la velatura la scheda e il grafico Paesi (da lista O da pallino radar)
+  // 5. Ridisegna in primo piano la scheda selezionata e il grafico Paesi
   let sitoFocus = sitoSopraLista || sitoSopraRadar;
   if (sitoFocus) {
-    disegnaCardInEvidenza(xPannello, yPannello, larghezzaPannello, altezzaPannello, sitoFocus);
-    disegnaGraficoPaesi(xPannello, yPannello, larghezzaPannello, altezzaPannello, sitoFocus);
+    disegnaCardInEvidenza(xPannello, yPannello, larghPannello, altPannello, sitoFocus);
+    disegnaGraficoPaesi(xPannello, yPannello, larghPannello, altPannello, sitoFocus);
   }
-
-  // 5. Aggiorna il sito evidenziato globale
   sitoEvidenziato = sitoSopraRadar || sitoSopraLista || sitoCliccato;
-
   // 6. Mostra i tooltip
   if (tooltipColonna && !categoriaAttiva && !sitoSopraLista) {
-    disegnaTooltip(tooltipColonna);
+    disegnaTooltipColonna(tooltipColonna);
   }
   if (tooltipCategoria && !sitoSopraLista) {
     disegnaTooltipCategoria(tooltipCategoria);
   }
-
-  // 7. Cursore
+  // 7. Aggiorna la forma del cursore
   if (trascinandoBarra) {
     cursor('grabbing');
   } else if (sitoSopraRadar || sitoSopraLista || tooltipColonna || tooltipCategoria) {
@@ -393,234 +338,177 @@ function draw() {
     cursor(ARROW);
   }
 }
-
-// BLOCCO 1: TITOLO IN ALTO A SINISTRA
-
-function disegnaTitolo() {
-    push();
-    noStroke();
-    textAlign(LEFT, TOP);
-
-    let xTitolo = 50;
-    let yTitolo = 42;
-    textFont(fontFuturaDemi);
-    fill(168, 182, 200);
-    textSize(14);
-    text('UNESCO WORLD HERITAGE', xTitolo, yTitolo);
-    textFont(fontUrbanic);
-    fill(255);
-    textSize(60);
-    text(datiColonna.etichetta, xTitolo, yTitolo + 16);
-    pop();
-}
-
-// COLONNA ARCHITETTONICA A SINISTRA 
-
+// ============================================================
+// 6. COLONNA ARCHITETTONICA A SINISTRA
+// ============================================================
 function disegnaColonna(xCentro, yTop, larghezza, altezza) {
-    push();
-    translate(xCentro, yTop);
-    rectMode(CORNER);
-    noStroke();
-    let spessoreBase = max(18, altezza * 0.05);
-    let altCapitello = altezza * 0.105;
-    let altPiede = altezza * 0.063;
-    let larghCapitello = larghezza * 1.1;
-    let yInizioFusto = altCapitello + 10;
-    let yFineFusto = altezza - max(4, altezza * 0.02) - altPiede;
-// Capitello
-    fill(coloreTempio);
-    let hAbaco = altCapitello * 0.24;
-    let stacco = max(1.5, altCapitello * 0.06);
-    quad(-larghCapitello * 0.44, 0, larghCapitello * 0.44, 0, larghCapitello * 0.48, hAbaco, -larghCapitello * 0.48, hAbaco);
-    let yAbaco2 = hAbaco + stacco;
-    quad(-larghCapitello * 0.48, yAbaco2, larghCapitello * 0.48, yAbaco2, larghCapitello * 0.44, yAbaco2 + hAbaco, -larghCapitello * 0.44, yAbaco2 + hAbaco);
-    let yCorpo = yAbaco2 + hAbaco + stacco;
-    let yFineCorpo = max(yCorpo + 14, yInizioFusto - altCapitello * 0.12);
-    let wSopra = larghCapitello * 0.44 - larghezza * 0.03;
-    let wSotto = larghezza * 0.30;
-    let wMeta = (wSopra + wSotto) * 0.45;
-    let yMeta = (yCorpo + yFineCorpo) / 2;
-    beginShape();
-    vertex(-wSopra, yCorpo);
-    vertex( wSopra, yCorpo);
-    vertex( wMeta, yMeta);
-    vertex( wSotto, yFineCorpo);
-    vertex(-wSotto, yFineCorpo);
-    vertex(-wMeta, yMeta);
-    endShape(CLOSE);
-    fill(coloreSfondo);
-    rect(-(wSopra + wSotto) / 2, yCorpo + (yFineCorpo - yCorpo) * 0.35, wSopra + wSotto, stacco);
-    fill(coloreTempio);
-    let wCollarino = (wSopra + wSotto) - larghezza * 0.09;
-    rect(-wCollarino / 2, yFineCorpo + stacco, wCollarino, altCapitello * 0.12);
-// Scanalature verticali del fusto
-    stroke(coloreTempio);
-    strokeWeight(max(1.5, larghezza * 0.01875));
-    let larghLinee = larghezza / 2;
-    let xInizioLinee = -larghLinee / 2;
-    let spazioLinee = larghLinee / 5;
-    for (let j = 0; j < 6; j++) {
-        let xL = xInizioLinee + j * spazioLinee;
-        line(xL, yInizioFusto + stacco, xL, yFineFusto + 3);
+  push();
+  translate(xCentro, yTop);
+  rectMode(CORNER);
+  noStroke();
+  let spessoreBase = max(18, altezza * 0.05);
+  let altCapitello = altezza * 0.105;
+  let altPiede = altezza * 0.063;
+  let larghCapitello = larghezza * 1.1;
+  let yInizioFusto = altCapitello + 10;
+  let yFineFusto = altezza - max(4, altezza * 0.02) - altPiede;
+  // Capitello
+  stileFill('tempio');
+  let hAbaco = altCapitello * 0.24;
+  let stacco = max(1.5, altCapitello * 0.06);
+  quad(-larghCapitello * 0.44, 0, larghCapitello * 0.44, 0, larghCapitello * 0.48, hAbaco, -larghCapitello * 0.48, hAbaco);
+  let yAbaco2 = hAbaco + stacco;
+  quad(-larghCapitello * 0.48, yAbaco2, larghCapitello * 0.48, yAbaco2, larghCapitello * 0.44, yAbaco2 + hAbaco, -larghCapitello * 0.44, yAbaco2 + hAbaco);
+  let yCorpo = yAbaco2 + hAbaco + stacco;
+  let yFineCorpo = max(yCorpo + 14, yInizioFusto - altCapitello * 0.12);
+  let wSopra = larghCapitello * 0.44 - larghezza * 0.03;
+  let wSotto = larghezza * 0.30;
+  let wMeta = (wSopra + wSotto) * 0.45;
+  let yMeta = (yCorpo + yFineCorpo) / 2;
+  beginShape();
+  vertex(-wSopra, yCorpo);
+  vertex(wSopra, yCorpo);
+  vertex(wMeta, yMeta);
+  vertex(wSotto, yFineCorpo);
+  vertex(-wSotto, yFineCorpo);
+  vertex(-wMeta, yMeta);
+  endShape(CLOSE);
+  stileFill('sfondo');
+  rect(-(wSopra + wSotto) / 2, yCorpo + (yFineCorpo - yCorpo) * 0.35, wSopra + wSotto, stacco);
+  stileFill('tempio');
+  let wCollarino = (wSopra + wSotto) - larghezza * 0.09;
+  rect(-wCollarino / 2, yFineCorpo + stacco, wCollarino, altCapitello * 0.12);
+  // Scanalature verticali del fusto
+  stileStroke('tempio');
+  strokeWeight(max(1.5, larghezza * 0.01875));
+  let larghLinee = larghezza / 2;
+  let xInizioLinee = -larghLinee / 2;
+  let spazioLinee = larghLinee / 5;
+  for (let j = 0; j < 6; j++) {
+    let xL = xInizioLinee + j * spazioLinee;
+    line(xL, yInizioFusto + stacco, xL, yFineFusto + 3);
+  }
+  // Le 3 barre interne (Cultural, Natural, Mixed + quota rossa in pericolo)
+  noStroke();
+  let valoreMax = max(160, datiColonna.culturali + 20, datiColonna.naturali + 20);
+  let altMaxBarre = (yFineFusto + 3) - (yInizioFusto + stacco);
+  let larghBarra = max(2, spazioLinee - 3);
+  let serie = [
+    { nome: 'Cultural sites', tot: datiColonna.culturali, per: datiColonna.culturaliPericolo, col: STILE.colori.culturale },
+    { nome: 'Natural sites', tot: datiColonna.naturali, per: datiColonna.naturaliPericolo, col: STILE.colori.naturale },
+    { nome: 'Mixed sites', tot: datiColonna.misti, per: datiColonna.mistiPericolo, col: STILE.colori.misto }
+  ];
+  for (let b = 0; b < 3; b++) {
+    let altTot = constrain(map(serie[b].tot, 0, valoreMax, 0, altMaxBarre), 4, altMaxBarre);
+    let altRosso = serie[b].per > 0 ? constrain(map(serie[b].per, 0, valoreMax, 0, altMaxBarre), 3, altTot) : 0;
+    let xB = xInizioLinee + (b + 1) * spazioLinee + 1.5;
+    let yB = yFineFusto + 4 - altTot;
+    // Usa stileMouseSopra() di style.js per controllare l'hover sulla barra
+    let sopraBarra = stileMouseSopra({ x: xCentro + xB, y: yTop + yB, w: larghBarra, h: altTot });
+    if (sopraBarra) {
+      tooltipColonna = {
+        area: datiColonna.etichetta,
+        categoria: serie[b].nome,
+        totale: serie[b].tot,
+        pericolo: serie[b].per,
+        colore: serie[b].col,
+        x: mouseX,
+        y: mouseY
+      };
     }
-// Le 3 barre interne (Culturali, Naturali, Misti + quota rossa in pericolo)
-    noStroke();
-    let valoreMax = max(160, datiColonna.culturali + 20, datiColonna.naturali + 20);
-    let altMaxBarre = (yFineFusto + 3) - (yInizioFusto + stacco);
-    let serie = [
-        { nome: 'Cultural sites', tot: datiColonna.culturali, per: datiColonna.culturaliPericolo, col: coloreCulturale },
-        { nome: 'Natural sites',  tot: datiColonna.naturali,  per: datiColonna.naturaliPericolo,  col: coloreNaturale },
-        { nome: 'Mixed sites',    tot: datiColonna.misti,     per: datiColonna.mistiPericolo,     col: coloreMisto }
-        ];
-    let larghBarra = max(2, spazioLinee - 3);
-    for (let b = 0; b < 3; b++) {
-        let altTot = constrain(map(serie[b].tot, 0, valoreMax, 0, altMaxBarre), 4, altMaxBarre);
-        let altRosso = serie[b].per > 0 ? constrain(map(serie[b].per, 0, valoreMax, 0, altMaxBarre), 3, altTot) : 0;
-        let xB = xInizioLinee + (b + 1) * spazioLinee + 1.5;
-        let yB = yFineFusto + 4 - altTot;
-// Controlla se il mouse è sopra questa barra
-        let sopraBarra = mouseX >= xCentro + xB && mouseX <= xCentro + xB + larghBarra &&mouseY >= yTop + yB && mouseY <= yTop + yFineFusto + 4;
-        if (sopraBarra) {
-            tooltipColonna = {
-            area: datiColonna.etichetta,
-            categoria: serie[b].nome,
-            totale: serie[b].tot,
-            pericolo: serie[b].per,
-            colore: serie[b].col,
-            x: mouseX,
-            y: mouseY
-        };
-        }
-// Disegna parte sicura + parte rossa in cima
-        fill(serie[b].col);
-        rect(xB, yB, larghBarra, altTot, 2, 2, 0, 0);
-        if (altRosso > 0) {
-            fill(colorePericolo);
-            rect(xB, yB, larghBarra, altRosso, 2, 2, 0, 0);
-        }
-        if (sopraBarra) {
-            noFill();
-            stroke('#FDF0D6');
-            strokeWeight(1.5);
-            rect(xB, yB, larghBarra, altTot, 2, 2, 0, 0);
-            noStroke();
-        }
+    fill(serie[b].col);
+    rect(xB, yB, larghBarra, altTot, 2, 2, 0, 0);
+    if (altRosso > 0) {
+      stileFill('pericolo');
+      rect(xB, yB, larghBarra, altRosso, 2, 2, 0, 0);
     }
-// Piede e basamento
-    fill(coloreTempio);
-    let y0 = yFineFusto;
-    let w1 = larghezza * 0.60;
-    rect(-w1 / 2, y0, w1, 6);
-    quad(-w1 * 0.46, y0 + 9, w1 * 0.46, y0 + 9, larghCapitello * 0.40, y0 + 22, -larghCapitello * 0.40, y0 + 22);
-    rect(-larghCapitello * 0.42, y0 + 25, larghCapitello * 0.84, 6);
-    rect(-larghezza * 0.625, altezza, larghezza * 1.25, spessoreBase);
-    textFont(fontFuturaDemi);
-    fill(255);
-    textAlign(CENTER, CENTER);
-    textSize(max(11, larghezza * 0.08));
-    text(datiColonna.etichetta, 0, altezza + spessoreBase / 2);
-    pop();
+    if (sopraBarra) {
+      noFill();
+      stileStroke('testo');
+      strokeWeight(1.5);
+      rect(xB, yB, larghBarra, altTot, 2, 2, 0, 0);
+      noStroke();
+    }
+  }
+  // Piede e basamento
+  stileFill('tempio');
+  let y0 = yFineFusto;
+  let w1 = larghezza * 0.60;
+  rect(-w1 / 2, y0, w1, 6);
+  quad(-w1 * 0.46, y0 + 9, w1 * 0.46, y0 + 9, larghCapitello * 0.40, y0 + 22, -larghCapitello * 0.40, y0 + 22);
+  rect(-larghCapitello * 0.42, y0 + 25, larghCapitello * 0.84, 6);
+  rect(-larghezza * 0.625, altezza, larghezza * 1.25, spessoreBase);
+  stileFont('demi', max(11, larghezza * 0.08));
+  fill(255);
+  textAlign(CENTER, CENTER);
+  text(datiColonna.etichetta, 0, altezza + spessoreBase / 2);
+  pop();
 }
-
-// LEGENDA LIVELLI DI PERICOLOSITÀ (sopra il radar)
-
+// ============================================================
+// 7. LEGENDA LIVELLI DI PERICOLOSITÀ (SOPRA IL RADAR)
+// ============================================================
 function disegnaLegendaPericolo() {
   push();
-  // Calcola la larghezza del titolo principale per affiancare subito la legenda a destra
-  textFont(fontUrbanic);
-  textSize(60);
+  stileFont('urbanic', 'titolo');
   let larghezzaTitolo = textWidth(datiColonna.etichetta);
-
   let boxW = 252;
   let boxH = 56;
-  let boxX = max(290, 50 + larghezzaTitolo + 32); // Subito a fianco del titolo, sopra al radar
-  let boxY = 42; // Allineata verticalmente al titolo della macro-regione
-
-  fill(255, 10);
-  stroke(255, 70);
-  strokeWeight(1.2);
-  rect(boxX, boxY, boxW, boxH, 12);
-
+  let boxX = max(290, STILE.misure.margineX + larghezzaTitolo + 32);
+  let boxY = STILE.misure.margineY;
+  // Riquadro trasparente standard di style.js
+  stilePannello(boxX, boxY, boxW, boxH);
   noStroke();
-  fill(178, 190, 206);
-  textFont(fontFuturaDemi);
+  stileFill('secondario');
+  stileFont('demi', 10);
   textAlign(LEFT, TOP);
-  textSize(10);
   text('DANGER SEVERITY LEVEL', boxX + 15, boxY + 10);
-
-  textFont(fontFuturaBook);
+  stileFont('book', 'piccolo');
   fill(225);
-  textSize(11);
   textAlign(LEFT, CENTER);
   text('Low', boxX + 15, boxY + 38);
-
   textAlign(RIGHT, CENTER);
   text('Critical', boxX + boxW - 15, boxY + 38);
-
-  let xInizioPallini = boxX + 56;
-  let xFinePallini = boxX + boxW - 68;
-  let yPallini = boxY + 38;
-
   for (let i = 0; i < 5; i++) {
-    let px = map(i, 0, 4, xInizioPallini, xFinePallini);
-    let diametro = 14.5 * scalaPallini[i];
-
-    fill(coloriPallini[i]);
-    stroke(coloreSfondo);
+    let px = map(i, 0, 4, boxX + 56, boxX + boxW - 68);
+    fill(STILE.colori.livelli[i]);
+    stileStroke('sfondo');
     strokeWeight(1.2);
-    circle(px, yPallini, diametro);
+    circle(px, boxY + 38, 14.5 * SCALA_PALLINI[i]);
   }
   pop();
 }
-
 // ============================================================
-// RILEVA QUALE SPICCHIO È SOTTO IL MOUSE (spicchio o scritta)
+// 8. RADAR CENTRALE E RILEVAMENTO SPICCHIO ATTIVO
 // ============================================================
 function trovaSpicchioAttivo(cx, cy, R) {
   if (trascinandoBarra) return null;
-
   let distMouseCentro = dist(mouseX, mouseY, cx, cy);
   let angoloMouse = degrees(atan2(mouseY - cy, mouseX - cx));
   let dimIcona = max(22, R * 0.125);
-
-  for (let cat of categorieRadar) {
+  for (let cat of CATEGORIE_RADAR) {
     let dentroSpicchio = false;
     if (distMouseCentro <= R * 1.05) {
       let diff = (angoloMouse - cat.angoloInizio + 360) % 360;
-      let ampiezza = cat.angoloFine - cat.angoloInizio;
-      if (diff >= 0 && diff <= ampiezza) {
+      if (diff >= 0 && diff <= cat.angoloFine - cat.angoloInizio) {
         dentroSpicchio = true;
       }
     }
-
     let rad = radians(cat.angoloCentro);
     let cosA = cos(rad);
     let sinA = sin(rad);
-    let raggioEsterno = R * 1.14;
-    let lx = cx + cosA * raggioEsterno;
-    let lyBase = cy + sinA * raggioEsterno;
-
-    let iy = lyBase;
-    if (sinA < -0.5) iy = lyBase - dimIcona * 1.45;
-    else if (sinA > 0.5) iy = lyBase + dimIcona * 0.45;
-    else iy = lyBase - dimIcona * 0.55;
-
-    let offsetHoverX = 0;
-    if (cosA > 0.15) offsetHoverX = 65;
-    else if (cosA < -0.15) offsetHoverX = -65;
-
+    let lx = cx + cosA * (R * 1.14);
+    let ly = cy + sinA * (R * 1.14);
+    let iy = ly - dimIcona * 0.55;
+    if (sinA < -0.5) iy = ly - dimIcona * 1.45;
+    else if (sinA > 0.5) iy = ly + dimIcona * 0.45;
+    let offsetHoverX = (cosA > 0.15) ? 65 : (cosA < -0.15 ? -65 : 0);
     let sopraEtichetta = abs(mouseX - (lx + offsetHoverX)) <= 85 &&
-                         abs(mouseY - (iy + dimIcona * 0.6)) <= 38;
-
+      abs(mouseY - (iy + dimIcona * 0.6)) <= 38;
     if (dentroSpicchio || sopraEtichetta) {
-      // Attiva il tooltip discreto sia passando sullo spicchio sia sulla scritta
-      let sitiInCategoria = sitiInPericolo.filter(s => s.macrocategoria === cat.chiaveCSV).length;
       tooltipCategoria = {
         titolo: cat.chiaveCSV,
         descrizione: cat.descrizione,
-        conteggio: sitiInCategoria,
-        cx: cx,
-        cy: cy,
+        conteggio: sitiInPericolo.filter(s => s.macrocategoria === cat.chiaveCSV).length,
         angoloCentro: cat.angoloCentro
       };
       return cat;
@@ -628,15 +516,10 @@ function trovaSpicchioAttivo(cx, cy, R) {
   }
   return null;
 }
-
-// ============================================================
-// GRAFICO RADAR AL CENTRO
-// ============================================================
 function disegnaRadar(cx, cy, R, spicchioAttivo, sitoForzato) {
   let sitoToccato = null;
   let dimIcona = max(22, R * 0.125);
-
-  // 1. Se c'è uno spicchio attivo, disegnalo ingrandito in evidenza
+  // 1. Spicchio attivo evidenziato
   if (spicchioAttivo) {
     push();
     fill(255, 16);
@@ -645,406 +528,208 @@ function disegnaRadar(cx, cy, R, spicchioAttivo, sitoForzato) {
     arc(cx, cy, 2 * R * 1.05, 2 * R * 1.05, radians(spicchioAttivo.angoloInizio), radians(spicchioAttivo.angoloFine), PIE);
     pop();
   }
-
-  // 2. Disegna gli 8 raggi lungo i bordi dinamici degli spicchi
+  // 2. Raggi divisori tratteggiati
   strokeWeight(1.2);
   drawingContext.setLineDash([10, 10]);
-  for (let cat of categorieRadar) {
+  for (let cat of CATEGORIE_RADAR) {
     let isBordoAttivo = spicchioAttivo && (cat === spicchioAttivo || cat.angoloInizio === spicchioAttivo.angoloFine);
     stroke(255, spicchioAttivo ? (isBordoAttivo ? 185 : 22) : 75);
     let raggioLinea = isBordoAttivo ? R * 1.05 : R * 1.02;
     let a = radians(cat.angoloInizio);
     line(cx, cy, cx + cos(a) * raggioLinea, cy + sin(a) * raggioLinea);
   }
-
-  // 3. Disegna i 5 cerchi concentrici
+  // 3. Cerchi concentrici tratteggiati
   noFill();
   drawingContext.setLineDash([14, 10]);
-  for (let i = 0; i < raggiCerchi.length; i++) {
-    let alphaCerchio = spicchioAttivo ? opacitaCerchi[i] * 0.30 : opacitaCerchi[i];
-    stroke(255, alphaCerchio);
-    strokeWeight(spessoreCerchi[i]);
-    circle(cx, cy, 2 * R * raggiCerchi[i]);
+  for (let i = 0; i < RAGGI_CERCHI.length; i++) {
+    stroke(255, spicchioAttivo ? OPACITA_CERCHI[i] * 0.30 : OPACITA_CERCHI[i]);
+    strokeWeight(SPESSORE_CERCHI[i]);
+    circle(cx, cy, 2 * R * RAGGI_CERCHI[i]);
   }
   drawingContext.setLineDash([]);
-
-  // 4. Disegna i pallini dei siti
+  // 4. Pallini dei siti in pericolo
   let diametroBase = R * 0.088;
   for (let sito of sitiInPericolo) {
-    let isNelSettoreAttivo = !spicchioAttivo || sito.macrocategoria === spicchioAttivo.chiaveCSV;
+    let isNelSettore = !spicchioAttivo || sito.macrocategoria === spicchioAttivo.chiaveCSV;
     let raggioPunto = (spicchioAttivo && sito.macrocategoria === spicchioAttivo.chiaveCSV)
       ? R * sito.raggio * 1.04
       : R * sito.raggio;
-
     let rad = radians(sito.angolo);
     let px = cx + cos(rad) * raggioPunto;
     let py = cy + sin(rad) * raggioPunto;
-    let diametro = diametroBase * scalaPallini[sito.livello];
-
+    let diametro = diametroBase * SCALA_PALLINI[sito.livello];
     if (!trascinandoBarra && dist(mouseX, mouseY, px, py) <= diametro / 2) {
       sitoToccato = sito;
     }
-
-       let isPallinoAttivo = (sitoEvidenziato === sito || sitoForzato === sito);
+    let isPallinoAttivo = (sitoEvidenziato === sito || sitoForzato === sito);
     let colPallino = color(sito.colorePallino);
-    colPallino.setAlpha(isNelSettoreAttivo || isPallinoAttivo ? 255 : 35);
-
+    colPallino.setAlpha(isNelSettore || isPallinoAttivo ? 255 : 35);
     if (isPallinoAttivo) {
       stroke(255);
       strokeWeight(2.5);
       fill(colPallino);
       circle(px, py, diametro * 1.25);
-
     } else {
-      stroke(red(coloreSfondo), green(coloreSfondo), blue(coloreSfondo), isNelSettoreAttivo ? 255 : 40);
+      stroke(stileColore('sfondo', isNelSettore ? 255 : 40));
       strokeWeight(1.5);
       fill(colPallino);
       circle(px, py, diametro);
     }
   }
-
-  // 5. Disegna le 8 icone + etichette esterne
-  for (let cat of categorieRadar) {
+  // 5. Icone ed etichette delle 8 categorie
+  for (let cat of CATEGORIE_RADAR) {
     let rad = radians(cat.angoloCentro);
     let cosA = cos(rad);
     let sinA = sin(rad);
-
-    let raggioEsterno = R * 1.14;
-    let lx = cx + cosA * raggioEsterno;
-    let lyBase = cy + sinA * raggioEsterno;
-
-    let allineaX = CENTER;
-    if (cosA > 0.15) allineaX = LEFT;
-    else if (cosA < -0.15) allineaX = RIGHT;
-
-    let iy = lyBase;
-    if (sinA < -0.5) iy = lyBase - dimIcona * 1.45;
-    else if (sinA > 0.5) iy = lyBase + dimIcona * 0.45;
-    else iy = lyBase - dimIcona * 0.55;
-
+    let lx = cx + cosA * (R * 1.14);
+    let ly = cy + sinA * (R * 1.14);
+    let allineaX = (cosA > 0.15) ? LEFT : (cosA < -0.15 ? RIGHT : CENTER);
+    let iy = ly - dimIcona * 0.55;
+    if (sinA < -0.5) iy = ly - dimIcona * 1.45;
+    else if (sinA > 0.5) iy = ly + dimIcona * 0.45;
     let isCatAttiva = !spicchioAttivo || spicchioAttivo === cat;
-    let isCategoriaInHover = (spicchioAttivo === cat);
-
-    let colBase = isCategoriaInHover ? color('#FDF0D6') : color('#EBF0F7');
+    let isHover = (spicchioAttivo === cat);
+    let colBase = isHover ? stileColore('testo') : color('#EBF0F7');
     colBase.setAlpha(isCatAttiva ? 255 : 40);
-
-    let scalaIcona = isCategoriaInHover ? dimIcona * 1.15 : dimIcona;
-    let sizeTestoBase = max(12, R * 0.052);
-    let sizeTesto = isCategoriaInHover ? sizeTestoBase * 1.14 : sizeTestoBase;
-
-    let iconaX = lx;
-    if (allineaX === LEFT) iconaX = lx + scalaIcona * 0.5;
-    if (allineaX === RIGHT) iconaX = lx - scalaIcona * 0.5;
-
+    let scalaIcona = isHover ? dimIcona * 1.15 : dimIcona;
+    let sizeTesto = max(12, R * 0.052) * (isHover ? 1.14 : 1);
+    let iconaX = lx + (allineaX === LEFT ? scalaIcona * 0.5 : (allineaX === RIGHT ? -scalaIcona * 0.5 : 0));
     disegnaIcona(cat.icona, iconaX, iy, scalaIcona, colBase);
-
     push();
     noStroke();
     fill(colBase);
-    textFont(isCategoriaInHover ? fontFuturaDemi : fontFuturaBook);
-    textStyle(NORMAL);
+    stileFont(isHover ? 'demi' : 'book', sizeTesto);
     textAlign(allineaX, TOP);
-    textSize(sizeTesto);
     textLeading(sizeTesto * 1.18);
     text(cat.testo, lx, iy + scalaIcona * 0.65);
     pop();
   }
-
   return sitoToccato;
 }
-
 // ============================================================
-// TOOLTIP DISCRETO E TRASLUCIDO SULLE CATEGORIE (non copre il grafico)
+// 9. PANNELLO DESTRO: GRADUATORIA E GRAFICO PAESI
 // ============================================================
-function disegnaTooltipCategoria(info) {
-  push();
-  let boxW = 265;
-  let boxH = 122;
-
-  // Posiziona il riquadro sul lato opposto rispetto allo spicchio così non copre mai i pallini
-  let rad = radians(info.angoloCentro);
-  let spostaX = cos(rad) > 0 ? -boxW - 22 : 22;
-  let spostaY = sin(rad) > 0 ? -boxH - 16 : 16;
-
-  let boxX = constrain(mouseX + spostaX, 16, width - boxW - 16);
-  let boxY = constrain(mouseY + spostaY, 16, height - boxH - 16);
-
-  // Sfondo traslucido leggero (185/255) e bordo sottile per lasciare intravedere il grafico sotto
-  fill(12, 18, 30, 185);
-  stroke(253, 240, 214, 150);
-  strokeWeight(1);
-  rect(boxX, boxY, boxW, boxH, 10);
-
-  noStroke();
-  textAlign(LEFT, TOP);
-
-  textFont(fontFuturaDemi);
-  fill('#FDF0D6');
-  textSize(11.5);
-  text(info.titolo.toUpperCase(), boxX + 14, boxY + 12, boxW - 28);
-
-  textFont(fontFuturaBook);
-  fill(230, 236, 244);
-  textSize(11);
-  textLeading(14);
-  text(info.descrizione, boxX + 14, boxY + 34, boxW - 28);
-
-  fill('#ff8578');
-  textFont(fontFuturaDemi);
-  textSize(10.5);
-  text(info.conteggio + (info.conteggio === 1 ? ' site affected in ' : ' sites affected in ') + datiColonna.etichetta, boxX + 14, boxY + 96);
-  pop();
-}
-
-//PANNELLO DESTRO (GRADUATORIA + GRAFICO PAESI)
-
-function disegnaPannelloDestro(x, y, w, altezzaTotale, sitoSopraLista) {
-    let spazioTraBox = 16;
-    let altBoxAlto = altezzaTotale * 0.58;
-    let altBoxBasso = altezzaTotale - altBoxAlto - spazioTraBox;
-    let sitoToccatoInLista = null;
-  
-    //GRADUATORIA SITES IN DANGER
-    push();
-    fill(255, 10);
-    stroke(255, 70);
-    strokeWeight(1.2);
-    rect(x, y, w, altBoxAlto, 14);
-    noStroke();
-    fill(255);
-    textAlign(LEFT, TOP);
-    textFont(fontFuturaBold);
-    textSize(38);
-    text(sitiInPericolo.length, x + 20, y + 12);
-    textFont(fontFuturaDemi);
-    textSize(19);
-    text('Sites in Danger', x + 70, y + 16);
-    textFont(fontFuturaBook);
-    textSize(12);
-    fill(178, 190, 206);
-    text('Graduatoria per indice di gravità (Score)', x + 70, y + 40);
-// Calcolo area scorrevole
-    let yLista = y + 68;
-    let altLista = altBoxAlto - 80;
-    let larghCard = w - 38;
-    let altTotaleContenuto = max(0, sitiInPericolo.length * 78 - 10);
-    scorrimentoMassimo = max(0, altTotaleContenuto - altLista);
-    scorrimentoLista = constrain(scorrimentoLista, 0, scorrimentoMassimo);
-  // Crea una finestra di ritaglio affinché le card non escano dai bordi
-  drawingContext.save();
-drawingContext.beginPath();
-drawingContext.rect(x + 14, yLista, larghCard + 4, altLista);
-drawingContext.clip();
-
-  // Controlla se il puntatore del mouse è dentro l'area visibile della lista
-  let mouseDentroLista = mouseX >= x + 16 && mouseX <= x + 16 + larghCard &&
-                         mouseY >= yLista && mouseY <= yLista + altLista;
-
+function trovaSitoSopraLista(x, y, w, altezzaTotale) {
+  if (trascinandoBarra) return null;
+  let yLista = y + 68;
+  let altLista = altezzaTotale * 0.58 - 80;
+  let larghCard = w - 38;
+  if (!stileMouseSopra({ x: x + 16, y: yLista, w: larghCard, h: altLista })) return null;
   for (let i = 0; i < sitiInPericolo.length; i++) {
-    let sito = sitiInPericolo[i];
     let yCard = yLista + i * 78 - scorrimentoLista;
-
-    // Controlla se il mouse è sopra questa specifica scheda
-    let mouseSuCard = false;
-    if (!trascinandoBarra && mouseDentroLista) {
-      if (mouseY >= yCard && mouseY <= yCard + 68) {
-        mouseSuCard = true;
-        sitoToccatoInLista = sito;
-      }
-    }
-
-    // Sceglie colore e bordo (più acceso e con bordo bianco se selezionata/evidenziata)
-    let schedaAttiva = (sitoEvidenziato === sito) || mouseSuCard;
-    let colSfondo = color(sito.colorePallino);
-
-    if (schedaAttiva) {
-      colSfondo.setAlpha(235);
-      fill(colSfondo);
-      stroke(255);
-      strokeWeight(2);
-    } else {
-      colSfondo.setAlpha(155);
-      fill(colSfondo);
-      stroke(sito.colorePallino);
-      strokeWeight(2);
-    }
-
-    rect(x + 16, yCard, larghCard, 68, 9);
-
-// Cerchio con numero posizione 
-        fill(sito.colorePallino);
-        stroke(255, 200);
-        strokeWeight(1.4);
-        circle(x + 37, yCard + 34, 30);
-        noStroke();
-        fill(255);
-        textAlign(CENTER, CENTER);
-        textFont(fontFuturaBold);
-        textSize(13);
-        text('#' + sito.posizione, x + 37, yCard + 34);
-// Nome sito e paese
-        textAlign(LEFT, CENTER);
-        textFont(fontFuturaDemi);
-        textSize(13);
-        textLeading(14.5);
-        text(sito.nome, x + 60, yCard + 22, larghCard - 52);
-        fill(sito.coloreCategoria);
-        stroke(255,210);
-        strokeWeight(1.2);
-        circle(x + 66, yCard + 49, 12);
-
-        noStroke();
-        fill(245);
-        textFont(fontFuturaBook);
-        textSize(11.5);
-        text(sito.stato + '  •  Score ' + sito.punteggio.toFixed(2), x + 78, yCard + 49);
+    if (mouseY >= yCard && mouseY <= yCard + 68) return sitiInPericolo[i];
   }
-    drawingContext.restore();
-// Barra di scorrimento laterale
-    if (scorrimentoMassimo > 0) {
-        let xBarra = x + w - 16;
-        fill(255, 30);
-        rect(xBarra, yLista, 7, altLista, 4);
-        let altCursore = max(28, altLista * (altLista / altTotaleContenuto));
-        let yCursore = yLista + (scorrimentoLista / scorrimentoMassimo) * (altLista - altCursore);
-        barraInfo = { x: xBarra, y: yLista, h: altLista, altCursore };
-        fill(trascinandoBarra ? 255 : color(255, 180));
-        rect(xBarra, yCursore, 7, altCursore, 4);
-    }
-    pop();
-  // GRAFICO PAESI PIÙ COLPITI
-  disegnaGraficoPaesi(x, y, w, altezzaTotale, sitoEvidenziato);
-  return sitoToccatoInLista;
+  return null;
 }
-
-
-// TOOLTIP SULLE BARRE DELLA COLONNA    
-
-function disegnaTooltip(info) {
-    push();
-    let sicuri = max(0, info.totale - info.pericolo);
-    let boxW = 276;
-    let boxH = 162;
-    let boxX = constrain(info.x + 16, 16, width - boxW - 16);
-    let boxY = constrain(info.y - boxH / 2, 16, height - boxH - 16);
-    fill(10, 15, 22, 232);
-    stroke('#FDF0D6');
-    strokeWeight(1);
-    rect(boxX, boxY, boxW, boxH, 12);
-    noStroke();
-    textAlign(LEFT, TOP);
-    textFont(fontFuturaBook);
-    fill(168, 182, 200);
-    textSize(9.5);
-    text('REGION & CATEGORY', boxX + 16, boxY + 14);
-    fill(info.colore);
-    circle(boxX + 21, boxY + 39, 8);
-    textFont(fontFuturaDemi);
-    fill('#FFFFFF');
-    textSize(13.5);
-    text((info.area + ' · ' + info.categoria).toUpperCase(), boxX + 34, boxY + 31);
-    stroke(253, 240, 214, 35);
-    line(boxX + 16, boxY + 58, boxX + boxW - 16, boxY + 58);
-    noStroke();
-    textFont(fontFuturaBook);
-    fill(168, 182, 200);
-    textSize(9.5);
-    text('UNESCO HERITAGE SITES', boxX + 16, boxY + 68);
-    textFont(fontFuturaBold);
-    fill('#FFFFFF');
-    textSize(30);
-    let strTot = str(info.totale);
-    text(strTot, boxX + 16, boxY + 82);
-    textFont(fontFuturaBook);
-    fill(178, 190, 206);
-    textSize(12);
-    text('total sites', boxX + 40 + textWidth(strTot) + 8, boxY + 97);
-    fill(info.colore);
-    circle(boxX + 20, boxY + 132, 6.5);
-    textSize(11);
-    fill(218, 226, 236);
-    text(sicuri + ' safe', boxX + 30, boxY + 125);
-    fill('#ff5a49');
-    circle(boxX + 108, boxY + 132, 6.5);
-    fill(info.pericolo > 0 ? '#ff8578' : color(168, 182, 200));
-    text(info.pericolo + ' in danger', boxX + 118, boxY + 125);pop();
+// Funzione condivisa per disegnare una singola scheda (evita codice duplicato)
+function disegnaSingolaCard(sito, x, yCard, larghCard, inEvidenza) {
+  let colSfondo = color(sito.colorePallino);
+  colSfondo.setAlpha(inEvidenza ? 245 : 155);
+  fill(colSfondo);
+  stroke(inEvidenza ? color(255) : color(sito.colorePallino));
+  strokeWeight(inEvidenza ? 2.2 : 2);
+  rect(x + 16, yCard, larghCard, 68, 9);
+  // Cerchio con numero di posizione
+  fill(sito.colorePallino);
+  stroke(255, inEvidenza ? 220 : 200);
+  strokeWeight(1.4);
+  circle(x + 37, yCard + 34, 30);
+  noStroke();
+  fill(255);
+  textAlign(CENTER, CENTER);
+  stileFont('bold', 13);
+  text('#' + sito.posizione, x + 37, yCard + 34);
+  // Nome sito
+  textAlign(LEFT, CENTER);
+  stileFont('demi', 13);
+  textLeading(14.5);
+  text(sito.nome, x + 60, yCard + 22, larghCard - 52);
+  // Pallino categoria + Stato e Score
+  fill(sito.coloreCategoria);
+  stroke(255, 210);
+  strokeWeight(1.2);
+  circle(x + 66, yCard + 49, 12);
+  noStroke();
+  fill(inEvidenza ? 255 : 245);
+  stileFont('book', 'legenda');
+  text(sito.stato + '  •  Score ' + sito.punteggio.toFixed(2), x + 78, yCard + 49);
 }
-
-// ============================================================
-// CARD IN EVIDENZA SOPRA LA VELATURA (quando sei sulla lista)
-// ============================================================
-function disegnaCardInEvidenza(x, y, w, altezzaTotale, sito) {
+function disegnaPannelloDestro(x, y, w, altezzaTotale) {
   let altBoxAlto = altezzaTotale * 0.58;
+  push();
+  stilePannello(x, y, w, altBoxAlto, 14);
+  // Intestazione graduatoria
+  noStroke();
+  fill(255);
+  textAlign(LEFT, TOP);
+  stileFont('bold', 38);
+  text(sitiInPericolo.length, x + 20, y + 12);
+  stileFont('demi', 19);
+  text('Sites in Danger', x + 70, y + 16);
+  stileFont('book', 12);
+  stileFill('secondario');
+  text('Graduatoria per indice di gravità (Score)', x + 70, y + 40);
+  // Area scorrevole delle card
   let yLista = y + 68;
   let altLista = altBoxAlto - 80;
   let larghCard = w - 38;
+  let altTotaleContenuto = max(0, sitiInPericolo.length * 78 - 10);
+  scorrimentoMassimo = max(0, altTotaleContenuto - altLista);
+  scorrimentoLista = constrain(scorrimentoLista, 0, scorrimentoMassimo);
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.rect(x + 14, yLista, larghCard + 4, altLista);
+  drawingContext.clip();
+  let mouseDentroLista = stileMouseSopra({ x: x + 16, y: yLista, w: larghCard, h: altLista });
+  for (let i = 0; i < sitiInPericolo.length; i++) {
+    let sito = sitiInPericolo[i];
+    let yCard = yLista + i * 78 - scorrimentoLista;
+    let mouseSuCard = !trascinandoBarra && mouseDentroLista && mouseY >= yCard && mouseY <= yCard + 68;
+    disegnaSingolaCard(sito, x, yCard, larghCard, sitoEvidenziato === sito || mouseSuCard);
+  }
+  drawingContext.restore();
+  // Barra di scorrimento laterale
+  if (scorrimentoMassimo > 0) {
+    let xBarra = x + w - 16;
+    fill(255, 30);
+    rect(xBarra, yLista, 7, altLista, 4);
+    let altCursore = max(28, altLista * (altLista / altTotaleContenuto));
+    let yCursore = yLista + (scorrimentoLista / scorrimentoMassimo) * (altLista - altCursore);
+    barraInfo = { x: xBarra, y: yLista, h: altLista, altCursore };
+    fill(trascinandoBarra ? 255 : color(255, 180));
+    rect(xBarra, yCursore, 7, altCursore, 4);
+  }
+  pop();
+  // Grafico dei Paesi più colpiti in basso a destra
+  disegnaGraficoPaesi(x, y, w, altezzaTotale, sitoEvidenziato);
+}
+function disegnaCardInEvidenza(x, y, w, altezzaTotale, sito) {
   let indice = sitiInPericolo.indexOf(sito);
   if (indice === -1) return;
-
+  let yLista = y + 68;
+  let altLista = altezzaTotale * 0.58 - 80;
+  let larghCard = w - 38;
   let yCard = yLista + indice * 78 - scorrimentoLista;
-
   push();
   drawingContext.save();
   drawingContext.beginPath();
   drawingContext.rect(x + 14, yLista, larghCard + 4, altLista);
   drawingContext.clip();
-
-  let colSfondo = color(sito.colorePallino);
-  colSfondo.setAlpha(245);
-  fill(colSfondo);
-  stroke(255);
-  strokeWeight(2.2);
-  rect(x + 16, yCard, larghCard, 68, 9);
-
-  fill(sito.colorePallino);
-  stroke(255, 220);
-  strokeWeight(1.5);
-  circle(x + 37, yCard + 34, 30);
-
-  noStroke();
-  fill(255);
-  textAlign(CENTER, CENTER);
-  textFont(fontFuturaBold);
-  textSize(13);
-  text('#' + sito.posizione, x + 37, yCard + 34);
-
-  textAlign(LEFT, CENTER);
-  textFont(fontFuturaDemi);
-  textSize(13);
-  textLeading(14.5);
-  text(sito.nome, x + 60, yCard + 22, larghCard - 52);
-
-  fill(sito.coloreCategoria);
-  stroke(255, 220);
-  strokeWeight(1.2);
-  circle(x + 66, yCard + 49, 12);
-
-  noStroke();
-  fill(255);
-  textFont(fontFuturaBook);
-  textSize(11.5);
-  text(sito.stato + '  •  Score ' + sito.punteggio.toFixed(2), x + 78, yCard + 49);
-
+  disegnaSingolaCard(sito, x, yCard, larghCard, true);
   drawingContext.restore();
   pop();
 }
-// ============================================================
-// GRAFICO PAESI PIÙ COLPITI (visibile anche durante il focus)
-// ============================================================
 function disegnaGraficoPaesi(x, y, w, altezzaTotale, sitoAttivo) {
   let spazioTraBox = 16;
   let altBoxAlto = altezzaTotale * 0.58;
   let altBoxBasso = altezzaTotale - altBoxAlto - spazioTraBox;
   let yBoxBasso = y + altBoxAlto + spazioTraBox;
-
   push();
-  // Sfondo leggermente più coprente quando è in primo piano sopra la velatura
-  fill(sitoAttivo ? color(16, 21, 36, 235) : color(255, 10));
+  fill(sitoAttivo ? stileColore('sfondo', 235) : color(...STILE.colori.pannello));
   stroke(255, sitoAttivo ? 120 : 70);
   strokeWeight(1.2);
   rect(x, yBoxBasso, w, altBoxBasso, 14);
-
-  // Cerchio Info "i" in alto a sinistra
+  // Pulsante info "i"
   let infoX = x + 22;
   let infoY = yBoxBasso + 22;
   let sopraInfo = dist(mouseX, mouseY, infoX, infoY) <= 13;
@@ -1052,102 +737,144 @@ function disegnaGraficoPaesi(x, y, w, altezzaTotale, sitoAttivo) {
   stroke(255, 200);
   strokeWeight(1.2);
   circle(infoX, infoY, 20);
-
   noStroke();
-  fill(sopraInfo ? coloreSfondo : 255);
+  fill(sopraInfo ? stileColore('sfondo') : 255);
   textAlign(CENTER, CENTER);
-  textFont(fontFuturaBold);
-  textSize(12);
+  stileFont('bold', 12);
   text('i', infoX, infoY);
-
   textAlign(LEFT, CENTER);
-  textFont(fontFuturaDemi);
-  textSize(12.5);
+  stileFont('demi', 12.5);
   fill(245);
   text('Paesi con più siti in pericolo', x + 40, infoY);
-
-  // Barre orizzontali dei Paesi (con spazio ben calibrato tra nome Paese, barra e numero)
+  // Barre orizzontali dei Paesi
   let yBarre = yBoxBasso + 46;
   let altRiga = (altBoxBasso - 54) / max(1, classificaPaesi.length);
   let maxSiti = classificaPaesi.length > 0 ? Math.max(...classificaPaesi.map(c => c.totale)) : 5;
   let xFineBarra = x + w - 34;
   let larghMaxBarra = w - 175;
-
   let statiSitoAttivo = sitoAttivo
     ? sitoAttivo.stato.split(',').map(s => abbreviaNomeStato(s.trim()))
     : [];
-
   for (let i = 0; i < classificaPaesi.length; i++) {
     let riga = classificaPaesi[i];
     let yCentroRiga = yBarre + i * altRiga + altRiga / 2;
     let larghBarra = map(riga.totale, 0, maxSiti, 14, larghMaxBarra);
     let altBarra = min(12, altRiga * 0.55);
-
     let corrisponde = statiSitoAttivo.includes(riga.paese);
     let trasparenza = sitoAttivo ? (corrisponde ? 255 : 55) : 230;
-
     noStroke();
-    fill(corrisponde ? '#FDF0D6' : color(255, trasparenza));
+    fill(corrisponde ? stileColore('testo') : color(255, trasparenza));
     textAlign(LEFT, CENTER);
-    textFont(corrisponde ? fontFuturaDemi : fontFuturaBook);
-    textSize(12);
+    stileFont(corrisponde ? 'demi' : 'book', 12);
     text(riga.paese, x + 16, yCentroRiga);
-
     fill(corrisponde ? '#ff6b5b' : color(240, trasparenza));
     rect(xFineBarra - larghBarra, yCentroRiga - altBarra / 2, larghBarra, altBarra, 2);
-
-    fill(corrisponde ? '#FDF0D6' : color(255, trasparenza));
-    textAlign(LEFT, CENTER);
-    textFont(fontFuturaBold);
-    textSize(12);
+    fill(corrisponde ? stileColore('testo') : color(255, trasparenza));
+    stileFont('bold', 12);
     text(riga.totale, xFineBarra + 8, yCentroRiga);
   }
-
-  // Riquadro numerico quando passi sulla "i"
+  // Riquadro informativo al passaggio sulla "i"
   if (sopraInfo) {
-    fill(10, 15, 22, 240);
-    stroke('#FDF0D6');
-    strokeWeight(1);
-    rect(x + 12, infoY + 15, w - 24, 52, 8);
-
+    stileTooltip(x + 12, infoY + 15, w - 24, 52, 8);
     noStroke();
     fill(255);
     textAlign(LEFT, TOP);
-    textFont(fontFuturaDemi);
-    textSize(12);
+    stileFont('demi', 12);
     text(`Totale ${datiColonna.etichetta}: ${sitiInPericolo.length} siti in pericolo`, x + 22, infoY + 22);
-    textFont(fontFuturaBook);
-    fill(178, 190, 206);
+    stileFont('book', 12);
+    stileFill('secondario');
     text(`Distribuiti in ${classificaPaesi.length} Stati membri UNESCO`, x + 22, infoY + 40);
   }
   pop();
 }
-
 // ============================================================
-// EVENTI DEL MOUSE (CLICK, TRASCINAMENTO BARRA, ROTELLINA)
+// 10. TOOLTIP (COLONNA E CATEGORIE RADAR)
+// ============================================================
+function disegnaTooltipColonna(info) {
+  push();
+  let sicuri = max(0, info.totale - info.pericolo);
+  let boxW = 276;
+  let boxH = 162;
+  let boxX = constrain(info.x + 16, 16, width - boxW - 16);
+  let boxY = constrain(info.y - boxH / 2, 16, height - boxH - 16);
+  // Sfondo e divisore standard di style.js
+  stileTooltip(boxX, boxY, boxW, boxH);
+  stileDivisore(boxX + 16, boxY + 58, boxX + boxW - 16);
+  noStroke();
+  textAlign(LEFT, TOP);
+  stileFont('book', 'minuscolo');
+  stileFill('sopratitolo');
+  text('REGION & CATEGORY', boxX + 16, boxY + 14);
+  fill(info.colore);
+  circle(boxX + 21, boxY + 39, 8);
+  stileFont('demi', 13.5);
+  fill(255);
+  text((info.area + ' · ' + info.categoria).toUpperCase(), boxX + 34, boxY + 31);
+  stileFont('book', 'minuscolo');
+  stileFill('sopratitolo');
+  text('UNESCO HERITAGE SITES', boxX + 16, boxY + 68);
+  stileFont('bold', 30);
+  fill(255);
+  let strTot = str(info.totale);
+  text(strTot, boxX + 16, boxY + 82);
+  stileFont('book', 12);
+  stileFill('secondario');
+  text('total sites', boxX + 40 + textWidth(strTot) + 8, boxY + 97);
+  fill(info.colore);
+  circle(boxX + 20, boxY + 132, 6.5);
+  stileFont('book', 'piccolo');
+  stileFill('etichetta');
+  text(sicuri + ' safe', boxX + 30, boxY + 125);
+  fill('#ff5a49');
+  circle(boxX + 108, boxY + 132, 6.5);
+  stileFill(info.pericolo > 0 ? 'pericoloLeggibile' : 'sopratitolo');
+  text(info.pericolo + ' in danger', boxX + 118, boxY + 125);
+  pop();
+}
+function disegnaTooltipCategoria(info) {
+  push();
+  let boxW = 265;
+  let boxH = 122;
+  let rad = radians(info.angoloCentro);
+  let boxX = constrain(mouseX + (cos(rad) > 0 ? -boxW - 22 : 22), 16, width - boxW - 16);
+  let boxY = constrain(mouseY + (sin(rad) > 0 ? -boxH - 16 : 16), 16, height - boxH - 16);
+  fill(12, 18, 30, 185);
+  stroke(stileColore('testo', 150));
+  strokeWeight(1);
+  rect(boxX, boxY, boxW, boxH, 10);
+  noStroke();
+  textAlign(LEFT, TOP);
+  stileFont('demi', 'legenda');
+  stileFill('testo');
+  text(info.titolo.toUpperCase(), boxX + 14, boxY + 12, boxW - 28);
+  stileFont('book', 'piccolo');
+  fill(230, 236, 244);
+  textLeading(14);
+  text(info.descrizione, boxX + 14, boxY + 34, boxW - 28);
+  stileFill('pericoloLeggibile');
+  stileFont('demi', 10.5);
+  text(info.conteggio + (info.conteggio === 1 ? ' site affected in ' : ' sites affected in ') + datiColonna.etichetta, boxX + 14, boxY + 96);
+  pop();
+}
+// ============================================================
+// 11. EVENTI DEL MOUSE (CLICK, TRASCINAMENTO, ROTELLINA)
 // ============================================================
 function mousePressed() {
-  if (barraInfo && mouseX >= barraInfo.x - 6 && mouseX <= barraInfo.x + 13 &&
-      mouseY >= barraInfo.y && mouseY <= barraInfo.y + barraInfo.h) {
+  if (barraInfo && stileMouseSopra({ x: barraInfo.x - 6, y: barraInfo.y, w: 19, h: barraInfo.h })) {
     trascinandoBarra = true;
     aggiornaScorrimento();
     return;
   }
-
   if (sitoEvidenziato) {
-    let urlMicro = 'micro.html?id=' + encodeURIComponent(sitoEvidenziato.id) + '&area=' + encodeURIComponent(codiceRegione);
-    window.location.href = urlMicro;
+    window.location.href = 'micro.html?id=' + encodeURIComponent(sitoEvidenziato.id) + '&area=' + encodeURIComponent(codiceRegione);
   }
 }
-
 function mouseDragged() {
   if (trascinandoBarra) aggiornaScorrimento();
 }
-
 function mouseReleased() {
   trascinandoBarra = false;
 }
-
 function aggiornaScorrimento() {
   if (!barraInfo) return;
   let corsa = barraInfo.h - barraInfo.altCursore;
@@ -1155,7 +882,6 @@ function aggiornaScorrimento() {
   let pos = constrain(mouseY - barraInfo.y - barraInfo.altCursore / 2, 0, corsa);
   scorrimentoLista = (pos / corsa) * scorrimentoMassimo;
 }
-
 function mouseWheel(event) {
   let larghezzaPannello = constrain(width * 0.25, 285, 380);
   if (mouseX >= width - larghezzaPannello - 36 && scorrimentoMassimo > 0) {
@@ -1163,17 +889,16 @@ function mouseWheel(event) {
     return false;
   }
 }
-
-
-// ICONE DELLE MACROCATEGORIE
-
+// ============================================================
+// 12. ICONE VETTORIALI DELLE 8 CATEGORIE
+// ============================================================
 function disegnaIcona(tipo, x, y, dimensione, colore) {
+  let sfondo = stileColore('sfondo');
   push();
   translate(x, y);
   scale(dimensione / 100);
   noStroke();
   fill(colore);
-
   if (tipo === 'bomba') {
     circle(-8, 10, 66);
     push();
@@ -1190,10 +915,9 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     line(46, -44, 53, -44);
     line(38, -52, 38, -58);
   }
-
   if (tipo === 'palazzo') {
     rect(-28, -46, 56, 92, 3);
-    fill(coloreSfondo);
+    fill(sfondo);
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 3; c++) {
         rect(-20 + c * 15, -36 + r * 16, 10, 10);
@@ -1201,7 +925,6 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     }
     rect(-7, 28, 14, 18);
   }
-
   if (tipo === 'manette') {
     noFill();
     stroke(colore);
@@ -1215,7 +938,6 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     rect(-34, -4, 14, 10, 3);
     rect(30, -36, 14, 10, 3);
   }
-
   if (tipo === 'trattore') {
     rect(-34, -8, 76, 24, 4);
     rect(26, -36, 7, 28);
@@ -1227,22 +949,21 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     fill(colore);
     circle(-18, 26, 42);
     circle(30, 32, 28);
-    fill(coloreSfondo);
+    fill(sfondo);
     circle(-18, 26, 14);
     circle(30, 32, 9);
   }
-
   if (tipo === 'clima') {
     circle(-22, 10, 40);
     circle(0, -4, 48);
     rect(-42, 10, 60, 20, 10);
-    fill(coloreSfondo);
+    fill(sfondo);
     rect(18, -50, 26, 74, 13);
     circle(31, 30, 34);
     fill(colore);
     rect(23, -45, 16, 64, 8);
     circle(31, 30, 24);
-    fill(coloreSfondo);
+    fill(sfondo);
     rect(29, -30, 4, 50);
     stroke(colore);
     strokeWeight(3);
@@ -1250,7 +971,6 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     line(44, -24, 50, -24);
     line(44, -12, 50, -12);
   }
-
   if (tipo === 'bilancia') {
     rect(-3, -40, 6, 76);
     rect(-42, -34, 84, 6, 3);
@@ -1266,7 +986,6 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     arc(-34, 4, 30, 24, 0, PI);
     arc(34, 4, 30, 24, 0, PI);
   }
-
   if (tipo === 'fulmine') {
     beginShape();
     vertex(12, -50);
@@ -1277,7 +996,6 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     vertex(4, -10);
     endShape(CLOSE);
   }
-
   if (tipo === 'persone') {
     circle(0, -24, 28);
     circle(-30, -16, 20);
@@ -1286,6 +1004,5 @@ function disegnaIcona(tipo, x, y, dimensione, colore) {
     rect(-44, 0, 22, 34, 10, 10, 3, 3);
     rect(22, 0, 22, 34, 10, 10, 3, 3);
   }
-
   pop();
 }
