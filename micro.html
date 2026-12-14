@@ -1,17 +1,86 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fragile Pillars - Micro</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fragile Pillars - Micro</title>
 
-    <!-- Stile condiviso (sostituisce i file .css): va caricato per primo -->
-    <script src="style.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
-    <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
-    <script src="libraries/p5.min.js"></script>
+  <!-- Stile condiviso (sostituisce i file .css): va caricato per primo -->
+  <script src="style.js"></script>
+
+  <!-- Libreria p5.js locale -->
+  <script src="libraries/p5.min.js"></script>
+
+  <!-- MapLibre GL JS per la mappa interattiva -->
+  <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
+  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
 </head>
 <body>
-    <script src="sketchMicro.js"></script>
+
+  <!-- Navbar condivisa con il resto del sito -->
+  <nav class="navbar">
+    <a href="macro.html">Macro</a>
+    <a href="meso.html">Meso</a>
+    <a href="micro.html">Micro</a>
+    <a href="gruppo.html" class="destra">Gruppo</a>
+    <a href="unesco.html">Unesco</a>
+  </nav>
+
+  <!-- Contenitore principale (posizionato in pixel da sketchMicro.js) -->
+  <main id="contenitore-principale">
+
+    <!-- Colonna sinistra: foto del sito + mappa -->
+    <div id="colonna-sinistra">
+      <div id="box-immagine">
+        <img id="foto-sito" src="" alt="Foto del sito UNESCO" referrerpolicy="no-referrer">
+      </div>
+
+      <div id="box-mappa">
+        <div id="mappa"></div>
+      </div>
+    </div>
+
+    <!-- Colonna destra: ritorno alla Meso + titolo con frecce + dati + cause e descrizione -->
+    <div id="colonna-destra">
+      <div id="barra-ritorno">
+        <a id="btn-back-meso" href="meso.html">← BACK TO REGION</a>
+      </div>
+
+      <div id="riga-titolo">
+        <button id="btn-prev" type="button" aria-label="Sito precedente">&lt;</button>
+        <h1 id="titolo-sito">Caricamento...</h1>
+        <button id="btn-next" type="button" aria-label="Sito successivo">&gt;</button>
+      </div>
+
+      <!-- Blocco sinistro: luogo/categoria + canvas danger level + canvas timeline -->
+      <div id="colonna-impilata">
+        <div id="sottotitoli">
+          <span id="box-paese">
+            <span id="puntatore-paese"></span>
+            <span id="paese-sito">Paese</span>
+          </span>
+          <span id="box-categoria">
+            <span id="pallino-verde"></span>
+            <span id="categoria-sito">Categoria</span>
+          </span>
+        </div>
+
+        <div id="canvas-danger-level"></div>
+        <div id="canvas-timeline"></div>
+      </div>
+
+      <!-- Paragrafo descrizione -->
+      <p id="descrizione-sito">Caricamento descrizione...</p>
+
+      <!-- Blocco destro: titolo con Primary rosso + 8 icone delle cause -->
+      <div id="sezione-cause">
+        <div id="intestazione-cause"><span class="testo-primary">Primary</span> &amp; Main Causes of Danger:</div>
+        <div id="griglia-cause"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="sketchMicro.js"></script>
 </body>
 </html>

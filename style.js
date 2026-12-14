@@ -2,14 +2,14 @@
 // STYLE.JS — foglio di stile condiviso di "Fragile Pillars"
 // ---------------------------------------------------------------------
 // Va incluso in <head> di OGNI pagina, PRIMA di p5 e dello sketch:
-//   <script src="style.js"></script>
+// <script src="style.js"></script>
 //
 // Fa due cose:
-//   1. CSS DELLA PAGINA: inserisce un <style> con reset, navbar, canvas,
-//      @font-face dei font in assets/ e le classi DOM della pagina Micro.
-//      Sostituisce style.css, micro.css e i <style> copiati nelle pagine.
-//   2. STILE DEL CANVAS: espone l'oggetto STILE (colori, font, misure) e
-//      alcune funzioni stile...() da usare negli sketch p5.js.
+// 1. CSS DELLA PAGINA: inserisce un <style> con reset, navbar, canvas,
+//    @font-face dei font in assets/ e le classi DOM della pagina Micro.
+//    Sostituisce style.css, micro.css e i <style> copiati nelle pagine.
+// 2. STILE DEL CANVAS: espone l'oggetto STILE (colori, font, misure) e
+//    alcune funzioni stile...() da usare negli sketch p5.js.
 //
 // Nessuna variabile qui ha lo stesso nome di quelle degli sketch
 // (coloreSfondo, fontUrbanic, ...), quindi non ci sono conflitti.
@@ -23,40 +23,40 @@ const STILE = {
 
   // Palette comune a Intro, Macro, Meso e Micro
   colori: {
-    sfondo:           '#101524',           // blu notte di tutte le pagine
-    tempio:           '#324e70',           // colonne, frontone, assi
-    testo:            '#FDF0D6',           // crema dei titoli
-    testoBianco:      [245, 242, 236],     // testo della scheda Micro
-    sopratitolo:      [168, 182, 200],     // "UNESCO WORLD HERITAGE"
-    secondario:       [178, 190, 206],     // sottotitoli, etichette
-    etichetta:        [218, 226, 236],     // voci di legenda
-    spento:           [120, 135, 165],     // linee e scritte secondarie
-    suggerimento:     '#94A3B8',           // "scroll" e piccoli hint
+    sfondo:            '#101524',            // blu notte di tutte le pagine
+    tempio:            '#324e70',            // colonne, frontone, assi
+    testo:             '#FDF0D6',            // crema dei titoli
+    testoBianco:       [245, 242, 236],      // testo della scheda Micro
+    sopratitolo:       [168, 182, 200],      // "UNESCO WORLD HERITAGE"
+    secondario:        [178, 190, 206],      // sottotitoli, etichette
+    etichetta:         [218, 226, 236],      // voci di legenda
+    spento:            [120, 135, 165],      // linee e scritte secondarie
+    suggerimento:      '#94A3B8',            // "scroll" e piccoli hint
 
-    culturale:        '#EBBF44',
-    naturale:         '#B8DD62',
-    misto:            '#65DAE3',
-    pericolo:         '#ff1500',
-    pericoloLeggibile:[255, 133, 120],     // rosso rosato leggibile sul blu
-    accento:          [232, 84, 72],       // accento rosso della Micro
-    riquadro:         [30, 52, 92],        // foto/mappa della Micro prima del caricamento
+    culturale:         '#EBBF44',
+    naturale:          '#B8DD62',
+    misto:             '#65DAE3',
+    pericolo:          '#ff1500',
+    pericoloLeggibile: [255, 133, 120],      // rosso rosato leggibile sul blu
+    accento:           [232, 84, 72],        // accento rosso della Micro
+    riquadro:          [30, 52, 92],         // foto/mappa della Micro prima del caricamento
 
     // livelli di pericolosità (dal più basso al critico)
     livelli: ['#f48c7f', '#ef6b5b', '#e64937', '#d12817', '#9e1108'],
 
     // pannelli e tooltip
-    tooltip:          [10, 15, 22, 232],
-    velo:             [16, 21, 36, 175],   // oscura lo sfondo sotto un popup
-    pannello:         [255, 10],
-    bordoPannello:    [255, 70],
+    tooltip:       [10, 15, 22, 232],
+    velo:          [16, 21, 36, 175],        // oscura lo sfondo sotto un popup
+    pannello:      [255, 10],
+    bordoPannello: [255, 70],
 
     // DOM
-    nav:              '#000000',
-    navTesto:         '#eff1f3',
-    paginaMicro:      'rgb(18, 18, 18)',
-    frecciaSfondo:    'rgba(31, 38, 66, 0.9)',
-    frecciaTesto:     'rgb(245, 238, 228)',
-    frecciaBordo:     'rgb(110, 118, 150)'
+    nav:           '#000000',
+    navTesto:      '#eff1f3',
+    paginaMicro:   'rgb(18, 18, 18)',
+    frecciaSfondo: 'rgba(31, 38, 66, 0.9)',
+    frecciaTesto:  'rgb(245, 238, 228)',
+    frecciaBordo:  'rgb(110, 118, 150)'
   },
 
   // File dei font (caricati sia per p5 sia come @font-face CSS)
@@ -74,8 +74,8 @@ const STILE = {
 
   // Dimensioni del testo (px)
   testo: {
-    titolo:      60,    // nome della pagina / regione (Urbanic)
-    sopratitolo: 14,    // "UNESCO WORLD HERITAGE"
+    titolo:      60,   // nome della pagina / regione (Urbanic)
+    sopratitolo: 14,   // "UNESCO WORLD HERITAGE"
     corpo:       14,
     legenda:     11.5,
     piccolo:     11,
@@ -84,7 +84,7 @@ const STILE = {
 
   // Spaziature e raggi
   misure: {
-    margineX:      50,  // titoli allineati a 50px dal bordo sinistro
+    margineX:      50, // titoli allineati a 50px dal bordo sinistro
     margineY:      42,
     raggioPannello: 12,
     raggioCard:     8,
@@ -95,7 +95,7 @@ const STILE = {
 
   // Navbar HTML
   nav: {
-    font: 'Arial, sans-serif',
+    font:    'Arial, sans-serif',
     padding: '15px 20px'
   }
 };
@@ -109,32 +109,32 @@ const STILE = {
   const f = STILE.fileFont;
 
   // Una classe su <html> per le regole di una sola pagina: pagina-micro, pagina-meso, ...
-  const file = location.pathname.split('/').pop() || 'index.html';
+  const file   = location.pathname.split('/').pop() || 'index.html';
   const pagina = file.replace('.html', '') || 'index';
   document.documentElement.classList.add('pagina-' + pagina);
 
   const css = `
     /* ---------- FONT ---------- */
     @font-face { font-family: 'Urbanic'; src: url('${f.urbanic}'); font-display: swap; }
-    @font-face { font-family: 'Futura'; src: url('${f.light}');  font-weight: 300; font-display: swap; }
-    @font-face { font-family: 'Futura'; src: url('${f.book}');   font-weight: 400; font-display: swap; }
-    @font-face { font-family: 'Futura'; src: url('${f.medium}'); font-weight: 500; font-display: swap; }
-    @font-face { font-family: 'Futura'; src: url('${f.demi}');   font-weight: 600; font-display: swap; }
-    @font-face { font-family: 'Futura'; src: url('${f.bold}');   font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Futura';  src: url('${f.light}');   font-weight: 300; font-display: swap; }
+    @font-face { font-family: 'Futura';  src: url('${f.book}');    font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Futura';  src: url('${f.medium}');  font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Futura';  src: url('${f.demi}');    font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Futura';  src: url('${f.bold}');    font-weight: 700; font-display: swap; }
     /* la Micro chiede "futura-pt": la facciamo puntare agli stessi file */
-    @font-face { font-family: 'futura-pt'; src: url('${f.book}'); font-weight: 400; font-display: swap; }
-    @font-face { font-family: 'futura-pt'; src: url('${f.bold}'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'futura-pt'; src: url('${f.book}');  font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'futura-pt'; src: url('${f.bold}');  font-weight: 700; font-display: swap; }
 
     /* ---------- VARIABILI ---------- */
     :root {
-      --sfondo: ${c.sfondo};
-      --testo: ${c.testo};
-      --nav: ${c.nav};
-      --nav-testo: ${c.navTesto};
-      --sfondo-pagina: ${c.paginaMicro};
+      --sfondo:         ${c.sfondo};
+      --testo:          ${c.testo};
+      --nav:            ${c.nav};
+      --nav-testo:      ${c.navTesto};
+      --sfondo-pagina:  ${c.paginaMicro};
       --freccia-sfondo: ${c.frecciaSfondo};
-      --freccia-testo: ${c.frecciaTesto};
-      --freccia-bordo: ${c.frecciaBordo};
+      --freccia-testo:  ${c.frecciaTesto};
+      --freccia-bordo:  ${c.frecciaBordo};
     }
 
     /* ---------- RESET ---------- */
@@ -160,64 +160,169 @@ const STILE = {
       font-weight: bold;
       transition: background-color 0.3s, color 0.3s;
     }
-    .navbar a:hover { color: var(--testo); }
+    .navbar a:hover  { color: var(--testo); }
     .navbar a.attivo { color: var(--testo); }
     .navbar a.destra { margin-left: auto; }
 
     /* ---------- PAGINA MICRO ---------- */
-    .pagina-micro body { overflow: hidden; background: var(--sfondo-pagina); }
-    .pagina-micro body.mobile { overflow-y: auto; }
-    .pagina-micro canvas { position: absolute; top: 0; left: 0; }
+    /* Sfondo blu notte e testo crema come nel resto del sito */
+    .pagina-micro body {
+      overflow: hidden;
+      background-color: var(--sfondo);
+      color: var(--testo);
+      font-family: 'Futura', sans-serif;
+    }
 
-    .freccia {
-      position: fixed;
-      top: 50vh;
-      transform: translateY(-50%);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: clamp(36px, 4vw, 56px);
-      height: clamp(44px, 7vh, 64px);
-      padding: 0;
-      background: var(--freccia-sfondo);
-      color: var(--freccia-testo);
-      border: 1px solid var(--freccia-bordo);
-      border-radius: 8px;
+    /* Tutti i riquadri della scheda vengono posizionati tramite coordinate JS */
+    #contenitore-principale { position: relative; }
+
+    #colonna-sinistra,
+    #colonna-destra,
+    #box-immagine,
+    #box-mappa,
+    #colonna-impilata,
+    #descrizione-sito,
+    #sezione-cause,
+    #griglia-cause,
+    .causa-box {
+      position: absolute;
+    }
+
+    /* Riquadri arrotondati per foto e mappa a sinistra */
+    #box-immagine,
+    #box-mappa {
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: rgb(30, 52, 92);
+    }
+
+    #foto-sito,
+    #mappa {
+      width: 100%;
+      height: 100%;
+    }
+
+    .maplibregl-ctrl-attrib {
       font-family: system-ui, sans-serif;
-      font-size: clamp(26px, 3vw, 42px);
-      line-height: 1;
-      text-decoration: none;
-      cursor: pointer;
+      font-size: 10px;
     }
-    .freccia.sinistra { left: 1vw; }
-    .freccia.destra   { right: 1vw; }
 
-    .foto  { object-fit: cover; border-radius: 8px; }
-    .mappa { border-radius: 8px; overflow: hidden; }
-    .mappa .maplibregl-ctrl-attrib { font-family: system-ui, sans-serif; font-size: 10px; }
+    /* Bottone pillola "<- BACK TO ..." */
+    #barra-ritorno { margin-bottom: 12px; }
 
-    .indietro {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 1000;
+    #btn-back-meso {
+      display: inline-block;
+      padding: 6px 14px;
+      border: 1px solid #324e70;
+      border-radius: 999px;
+      color: rgb(178, 190, 206);
+      text-decoration: none;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    #btn-back-meso:hover {
+      border-color: var(--testo);
+      color: var(--testo);
+    }
+
+    /* Riga con freccia sinistra, titolo al centro e freccia destra */
+    #riga-titolo {
       display: flex;
       align-items: center;
-      gap: 6px;
-      height: clamp(36px, 5vh, 48px);
-      padding: 0 16px;
-      background: var(--freccia-sfondo);
-      color: var(--freccia-testo);
-      border: 1px solid var(--freccia-bordo);
-      border-radius: 8px;
-      font-family: futura-pt, system-ui, sans-serif;
-      font-size: clamp(15px, 1.3vw, 20px);
-      line-height: 1;
-      text-decoration: none;
-      cursor: pointer;
+      justify-content: space-between;
+      gap: 16px;
     }
-    .indietro:hover { border-color: var(--freccia-testo); }
+
+    #titolo-sito {
+      flex: 1;
+      text-align: center;
+      font-family: 'Urbanic', sans-serif;
+      font-weight: normal;
+      color: var(--testo);
+    }
+
+    #btn-prev,
+    #btn-next {
+      background: none;
+      border: none;
+      color: var(--testo);
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 4px;
+    }
+
+    #btn-prev:hover,
+    #btn-next:hover {
+      opacity: 0.7;
+    }
+
+    /* Colonna centrale: Stato, Categoria, Danger level, Linea del tempo e Descrizione */
+    #colonna-impilata {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #sottotitoli {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Mantiene icona e testo sulla stessa riga per Stato e Categoria */
+    #sottotitoli > div,
+    .riga-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      color: var(--testo);
+    }
+
+    #puntatore-paese {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    #paese-sito {
+      display: inline;
+      margin: 0;
+    }
+
+    #pallino-verde {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    #descrizione-sito {
+      font-size: 14px;
+      line-height: 1.48;
+      color: rgb(245, 242, 236);
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    /* Colonna destra: titolo rosso e griglia delle 8 cause */
+    #intestazione-cause {
+      font-size: 16px;
+      font-weight: 500;
+      color: rgb(255, 133, 120);
+    }
+
+    .causa-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .causa-testo {
+      margin-top: 6px;
+      font-size: 11.5px;
+      line-height: 1.25;
+    }
   `;
 
   const tag = document.createElement('style');
@@ -245,8 +350,8 @@ const STILE = {
 // ---------------------------------------------------------------------
 
 // Carica tutti i font in STILE.font. Da usare dentro setup():
-//   await caricaFontStile();
-//   textFont(STILE.font.urbanic);
+// await caricaFontStile();
+// textFont(STILE.font.urbanic);
 async function caricaFontStile() {
   for (const nome in STILE.fileFont) {
     if (!STILE.font[nome]) {
@@ -257,7 +362,7 @@ async function caricaFontStile() {
 }
 
 // Restituisce un p5.Color dalla palette, con alpha opzionale (0-255)
-//   stileColore('pericolo', 120)
+// stileColore('pericolo', 120)
 function stileColore(nome, alpha) {
   const valore = STILE.colori[nome];
   const c = Array.isArray(valore) ? color(...valore) : color(valore);
@@ -285,7 +390,7 @@ function stileAltezzaNav() {
 }
 
 // Titolo di pagina: sopratitolo piccolo + titolo grande in Urbanic
-//   stileTitoloPagina('UNESCO WORLD HERITAGE', 'AFRICA');
+// stileTitoloPagina('UNESCO WORLD HERITAGE', 'AFRICA');
 function stileTitoloPagina(sopratitolo, titolo, x, y, coloreTitolo) {
   x = x ?? STILE.misure.margineX;
   y = y ?? STILE.misure.margineY;
@@ -331,7 +436,7 @@ function stileDivisore(x1, y, x2) {
 }
 
 // Voce di legenda: quadratino colorato + etichetta. Restituisce la larghezza occupata
-//   x += stileVoceLegenda(x, y, 'culturale', 'Cultural sites') + 18;
+// x += stileVoceLegenda(x, y, 'culturale', 'Cultural sites') + 18;
 function stileVoceLegenda(x, y, nomeColore, etichetta) {
   const m = STILE.misure;
   push();
@@ -463,33 +568,33 @@ function stileFrontone(xInizio, yInizio, larghezzaTempio, altezzaFrontone, opzio
   colBg.setAlpha(alpha);
 
   push();
-    noStroke();
-    fill(colBase);
+  noStroke();
+  fill(colBase);
 
-    let xCentro = xInizio + larghezzaTempio / 2;
-    let angoloRad = radians(12);
-    let spessoreFascia = max(10, altezzaFrontone * 0.125);
-    let distanzaTraFasce = altezzaFrontone * 0.225;
-    let lunghezzaBraccio = (larghezzaTempio / 2) / cos(angoloRad);
+  let xCentro = xInizio + larghezzaTempio / 2;
+  let angoloRad = radians(12);
+  let spessoreFascia = max(10, altezzaFrontone * 0.125);
+  let distanzaTraFasce = altezzaFrontone * 0.225;
+  let lunghezzaBraccio = (larghezzaTempio / 2) / cos(angoloRad);
 
-    let yPunta1 = yInizio;
-    let yPunta2 = yPunta1 + distanzaTraFasce;
+  let yPunta1 = yInizio;
+  let yPunta2 = yPunta1 + distanzaTraFasce;
 
-    push(); translate(xCentro, yPunta1); rotate(-angoloRad); rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia); pop();
-    push(); translate(xCentro, yPunta1); rotate(angoloRad);  rect(0, 0, lunghezzaBraccio, spessoreFascia); pop();
+  push(); translate(xCentro, yPunta1); rotate(-angoloRad); rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia); pop();
+  push(); translate(xCentro, yPunta1); rotate(angoloRad);  rect(0, 0, lunghezzaBraccio, spessoreFascia); pop();
 
-    push(); translate(xCentro, yPunta2); rotate(-angoloRad); rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia); pop();
-    push(); translate(xCentro, yPunta2); rotate(angoloRad);  rect(0, 0, lunghezzaBraccio, spessoreFascia); pop();
+  push(); translate(xCentro, yPunta2); rotate(-angoloRad); rect(-lunghezzaBraccio, 0, lunghezzaBraccio, spessoreFascia); pop();
+  push(); translate(xCentro, yPunta2); rotate(angoloRad);  rect(0, 0, lunghezzaBraccio, spessoreFascia); pop();
 
-    fill(colBg);
-    rect(xInizio, yPunta2 + altezzaFrontone * 0.60, larghezzaTempio, altezzaFrontone);
+  fill(colBg);
+  rect(xInizio, yPunta2 + altezzaFrontone * 0.60, larghezzaTempio, altezzaFrontone);
 
-    fill(colBase);
-    push();
-      rectMode(CENTER);
-      translate(xCentro, yPunta1 + altezzaFrontone);
-      rect(0, 0, larghezzaTempio - 10, spessoreFascia);
-    pop();
+  fill(colBase);
+  push();
+  rectMode(CENTER);
+  translate(xCentro, yPunta1 + altezzaFrontone);
+  rect(0, 0, larghezzaTempio - 10, spessoreFascia);
+  pop();
   pop();
 }
 
@@ -499,9 +604,9 @@ function stileBaseTempio(xInizio, yInizioBase, larghezzaTempio, spessoreBase, op
   colBase.setAlpha(opzioni.alpha ?? 255);
 
   push();
-    noStroke();
-    fill(colBase);
-    rect(xInizio, yInizioBase, larghezzaTempio, spessoreBase);
+  noStroke();
+  fill(colBase);
+  rect(xInizio, yInizioBase, larghezzaTempio, spessoreBase);
   pop();
 }
 
@@ -515,104 +620,104 @@ function stileColonna(larghezzaColonna, altezzaDisponibile, opzioni = {}) {
   let larghezzaCapitello = larghezzaColonna * 1.1;
 
   push();
-    rectMode(CORNER);
-    noStroke();
+  rectMode(CORNER);
+  noStroke();
 
-    // Capitello
-    fill(colTempio);
-    let hAbacoAlto = m.altezzaCapitello * 0.24;
-    let wAltoSopra = larghezzaCapitello * 0.88;
-    let wAltoSotto = larghezzaCapitello * 0.96;
-    let yAbacoAlto = m.distanzaFrontoneColonne;
+  // Capitello
+  fill(colTempio);
+  let hAbacoAlto = m.altezzaCapitello * 0.24;
+  let wAltoSopra = larghezzaCapitello * 0.88;
+  let wAltoSotto = larghezzaCapitello * 0.96;
+  let yAbacoAlto = m.distanzaFrontoneColonne;
 
-    quad(-wAltoSopra / 2, yAbacoAlto, wAltoSopra / 2, yAbacoAlto, wAltoSotto / 2, yAbacoAlto + hAbacoAlto, -wAltoSotto / 2, yAbacoAlto + hAbacoAlto);
+  quad(-wAltoSopra / 2, yAbacoAlto, wAltoSopra / 2, yAbacoAlto, wAltoSotto / 2, yAbacoAlto + hAbacoAlto, -wAltoSotto / 2, yAbacoAlto + hAbacoAlto);
 
-    let yAbacoBasso = yAbacoAlto + hAbacoAlto + m.spazioStacco;
-    let hAbacoBasso = m.altezzaCapitello * 0.24;
-    let wBassoSopra = larghezzaCapitello * 0.96;
-    let wBassoSotto = larghezzaCapitello * 0.88;
+  let yAbacoBasso = yAbacoAlto + hAbacoAlto + m.spazioStacco;
+  let hAbacoBasso = m.altezzaCapitello * 0.24;
+  let wBassoSopra = larghezzaCapitello * 0.96;
+  let wBassoSotto = larghezzaCapitello * 0.88;
 
-    quad(-wBassoSopra / 2, yAbacoBasso, wBassoSopra / 2, yAbacoBasso, wBassoSotto / 2, yAbacoBasso + hAbacoBasso, -wBassoSotto / 2, yAbacoBasso + hAbacoBasso);
+  quad(-wBassoSopra / 2, yAbacoBasso, wBassoSopra / 2, yAbacoBasso, wBassoSotto / 2, yAbacoBasso + hAbacoBasso, -wBassoSotto / 2, yAbacoBasso + hAbacoBasso);
 
-    let hCollarino = m.altezzaCapitello * 0.12;
-    let yCorpo = yAbacoBasso + hAbacoBasso + m.spazioStacco;
-    let yFineCorpo = max(yCorpo + 16, m.yInizioFusto - hCollarino);
-    let hCorpo = yFineCorpo - yCorpo;
+  let hCollarino = m.altezzaCapitello * 0.12;
+  let yCorpo = yAbacoBasso + hAbacoBasso + m.spazioStacco;
+  let yFineCorpo = max(yCorpo + 16, m.yInizioFusto - hCollarino);
+  let hCorpo = yFineCorpo - yCorpo;
 
-    let wCorpoSopra = max(10, wBassoSotto - larghezzaColonna * 0.06);
-    let wCorpoSotto = larghezzaColonna * 0.60;
-    let yMeta = yCorpo + hCorpo * 0.5;
-    let wMeta = (wCorpoSopra + wCorpoSotto) * 0.45;
+  let wCorpoSopra = max(10, wBassoSotto - larghezzaColonna * 0.06);
+  let wCorpoSotto = larghezzaColonna * 0.60;
+  let yMeta = yCorpo + hCorpo * 0.5;
+  let wMeta = (wCorpoSopra + wCorpoSotto) * 0.45;
 
-    beginShape();
-      vertex(-wCorpoSopra / 2, yCorpo);
-      vertex( wCorpoSopra / 2, yCorpo);
-      vertex( wMeta / 2, yMeta);
-      vertex( wCorpoSotto / 2, yFineCorpo);
-      vertex(-wCorpoSotto / 2, yFineCorpo);
-      vertex(-wMeta / 2, yMeta);
-    endShape(CLOSE);
+  beginShape();
+  vertex(-wCorpoSopra / 2, yCorpo);
+  vertex( wCorpoSopra / 2, yCorpo);
+  vertex( wMeta / 2, yMeta);
+  vertex( wCorpoSotto / 2, yFineCorpo);
+  vertex(-wCorpoSotto / 2, yFineCorpo);
+  vertex(-wMeta / 2, yMeta);
+  endShape(CLOSE);
 
-    let wFascia = (wCorpoSopra + wCorpoSotto) / 2;
-    let wCollarino = max(8, wFascia - larghezzaColonna * 0.09);
-    let yCollarino = yFineCorpo + m.spazioStacco;
-    rect(-wCollarino / 2, yCollarino, wCollarino, hCollarino);
+  let wFascia = (wCorpoSopra + wCorpoSotto) / 2;
+  let wCollarino = max(8, wFascia - larghezzaColonna * 0.09);
+  let yCollarino = yFineCorpo + m.spazioStacco;
+  rect(-wCollarino / 2, yCollarino, wCollarino, hCollarino);
 
-    // Eventuale riempimento interno al fusto (stacked bar Intro)
-    let fustoFill = opzioni.fustoFill;
-    if (fustoFill) {
+  // Eventuale riempimento interno al fusto (stacked bar Intro)
+  let fustoFill = opzioni.fustoFill;
+  if (fustoFill) {
+    let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
+    if (ySplit > m.yTopFusto) {
+      fill(fustoFill.coloreLeggero);
+      rect(m.xInizioFusto, m.yTopFusto, m.larghezzaFusto, ySplit - m.yTopFusto);
+    }
+    if (fustoFill.altezzaRossa > 0.5) {
+      fill(fustoFill.coloreRosso);
+      rect(m.xInizioFusto, ySplit, m.larghezzaFusto, fustoFill.altezzaRossa);
+    }
+  }
+
+  // Fusto (6 scanalature)
+  strokeWeight(max(1.5, larghezzaColonna * 0.01875));
+  strokeCap(SQUARE);
+  for (let j = 0; j < 6; j++) {
+    let xLinea = m.xInizioFusto + j * m.spazioTraLinee;
+    if (fustoFill && fustoFill.altezzaRossa > 0.5) {
       let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
-      if (ySplit > m.yTopFusto) {
-        fill(fustoFill.coloreLeggero);
-        rect(m.xInizioFusto, m.yTopFusto, m.larghezzaFusto, ySplit - m.yTopFusto);
-      }
-      if (fustoFill.altezzaRossa > 0.5) {
-        fill(fustoFill.coloreRosso);
-        rect(m.xInizioFusto, ySplit, m.larghezzaFusto, fustoFill.altezzaRossa);
-      }
+      stroke(colTempio);
+      line(xLinea, m.yTopFusto, xLinea, ySplit);
+
+      let colIncisione = color(STILE.colori.sfondo);
+      colIncisione.setAlpha(alpha * 0.42);
+      stroke(colIncisione);
+      line(xLinea, ySplit, xLinea, m.yBotFusto);
+    } else {
+      stroke(colTempio);
+      line(xLinea, m.yTopFusto, xLinea, m.yBotFusto);
     }
+  }
 
-    // Fusto (6 scanalature)
-    strokeWeight(max(1.5, larghezzaColonna * 0.01875));
-    strokeCap(SQUARE);
-    for (let j = 0; j < 6; j++) {
-      let xLinea = m.xInizioFusto + j * m.spazioTraLinee;
-      if (fustoFill && fustoFill.altezzaRossa > 0.5) {
-        let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
-        stroke(colTempio);
-        line(xLinea, m.yTopFusto, xLinea, ySplit);
+  // Piede
+  noStroke();
+  fill(colTempio);
+  let staccoPiede = 3;
+  let y0 = m.yFineFusto;
+  let hUtilePiede = max(12, m.altezzaPiede - staccoPiede * 3);
 
-        let colIncisione = color(STILE.colori.sfondo);
-        colIncisione.setAlpha(alpha * 0.42);
-        stroke(colIncisione);
-        line(xLinea, ySplit, xLinea, m.yBotFusto);
-      } else {
-        stroke(colTempio);
-        line(xLinea, m.yTopFusto, xLinea, m.yBotFusto);
-      }
-    }
+  let y1 = y0 + hUtilePiede * 0.20 + staccoPiede;
+  let h1 = hUtilePiede * 0.2;
+  let w1 = larghezzaColonna * 0.60;
+  rect(-w1 / 2, y1 - staccoPiede, w1, 6);
 
-    // Piede
-    noStroke();
-    fill(colTempio);
-    let staccoPiede = 3;
-    let y0 = m.yFineFusto;
-    let hUtilePiede = max(12, m.altezzaPiede - staccoPiede * 3);
+  let y2 = y1 + h1 + staccoPiede;
+  let h2 = hUtilePiede * 0.34;
+  let w2Sopra = w1 * 0.92;
+  let w2Sotto = larghezzaCapitello * 0.80;
+  quad(-w2Sopra / 2, y2, w2Sopra / 2, y2, w2Sotto / 2, y2 + h2, -w2Sotto / 2, y2 + h2);
 
-    let y1 = y0 + hUtilePiede * 0.20 + staccoPiede;
-    let h1 = hUtilePiede * 0.2;
-    let w1 = larghezzaColonna * 0.60;
-    rect(-w1 / 2, y1 - staccoPiede, w1, 6);
-
-    let y2 = y1 + h1 + staccoPiede;
-    let h2 = hUtilePiede * 0.34;
-    let w2Sopra = w1 * 0.92;
-    let w2Sotto = larghezzaCapitello * 0.80;
-    quad(-w2Sopra / 2, y2, w2Sopra / 2, y2, w2Sotto / 2, y2 + h2, -w2Sotto / 2, y2 + h2);
-
-    let y3 = y2 + h2 + staccoPiede;
-    let w3 = larghezzaCapitello * 0.84;
-    rect(-w3 / 2, y3, w3, hUtilePiede * 0.20);
+  let y3 = y2 + h2 + staccoPiede;
+  let w3 = larghezzaCapitello * 0.84;
+  rect(-w3 / 2, y3, w3, hUtilePiede * 0.20);
   pop();
 }
 
@@ -624,8 +729,8 @@ function stileTempio(xInizio, yInizio, larghezzaTempio, opzioni = {}) {
 
   for (let i = 0; i < t.centriColonne.length; i++) {
     push();
-      translate(t.centriColonne[i], t.yInizioColonne);
-      stileColonna(t.larghezzaColonna, t.altezzaColonne, opzioni);
+    translate(t.centriColonne[i], t.yInizioColonne);
+    stileColonna(t.larghezzaColonna, t.altezzaColonne, opzioni);
     pop();
   }
 }
