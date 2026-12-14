@@ -83,7 +83,11 @@ async function setup() {
 
   await caricaFontStile();
   await Promise.all(ICONE.map(async (ic) => {
-    immaginiInfo[ic.file] = await loadImage('assets/info/' + ic.file + '.png');
+    try {
+      immaginiInfo[ic.file] = await loadImage('assets/info/' + ic.file + '.png');
+    } catch (e) {
+      console.warn('Icona mancante: assets/info/' + ic.file + '.png');
+    }
   }));
 
   noLoop();   // la pagina è statica: draw() gira una volta, poi solo al resize
