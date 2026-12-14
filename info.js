@@ -1,11 +1,4 @@
-// =====================================================================
-// INFO.JS — pagina "Project Information & Methodology" di Fragile Pillars
-// ---------------------------------------------------------------------
-// Riproduce il file Figma "UNESCO – nuova pagina p5".
-// Tutte le misure qui sotto sono quelle del Figma (tavola larga 7161 px):
-// lo sketch le scala sulla larghezza della finestra con il fattore s.
-// Usa i font e le funzioni di style.js.
-// =====================================================================
+
 
 const LARGHEZZA_FIGMA = 7600;
 const ALTEZZA_FIGMA   = 16000;   // contenuto fino a ~15620 + margine in fondo
@@ -109,9 +102,9 @@ function draw() {
   pop();
 }
 
-// ---------------------------------------------------------------------
+
 // Sezioni
-// ---------------------------------------------------------------------
+
 
 function disegnaBarra() {
   noStroke();
