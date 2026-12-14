@@ -1,56 +1,37 @@
-// =====================================================================
-// STYLE.JS — foglio di stile condiviso di "Fragile Pillars"
-// ---------------------------------------------------------------------
-// Va incluso in <head> di OGNI pagina, PRIMA di p5 e dello sketch:
-// <script src="style.js"></script>
-//
-// Fa due cose:
-// 1. CSS DELLA PAGINA: inserisce un <style> con reset, navbar, canvas,
-//    @font-face dei font in assets/ e le classi DOM della pagina Micro.
-//    Sostituisce style.css, micro.css e i <style> copiati nelle pagine.
-// 2. STILE DEL CANVAS: espone l'oggetto STILE (colori, font, misure) e
-//    alcune funzioni stile...() da usare negli sketch p5.js.
-//
-// Nessuna variabile qui ha lo stesso nome di quelle degli sketch
-// (coloreSfondo, fontUrbanic, ...), quindi non ci sono conflitti.
-// =====================================================================
 
-
-// ---------------------------------------------------------------------
-// 1. VARIABILI DI STILE
-// ---------------------------------------------------------------------
+//stile
 const STILE = {
 
-  // Palette comune a Intro, Macro, Meso e Micro
+  // Palette 
   colori: {
-    sfondo:            '#101524',            // blu notte di tutte le pagine
-    tempio:            '#324e70',            // colonne, frontone, assi
-    testo:             '#FDF0D6',            // crema dei titoli
-    testoBianco:       [245, 242, 236],      // testo della scheda Micro
-    sopratitolo:       [168, 182, 200],      // "UNESCO WORLD HERITAGE"
-    secondario:        [178, 190, 206],      // sottotitoli, etichette
-    etichetta:         [218, 226, 236],      // voci di legenda
-    spento:            [120, 135, 165],      // linee e scritte secondarie
-    suggerimento:      '#94A3B8',            // "scroll" e piccoli hint
+    sfondo:            '#101524',            
+    tempio:            '#324e70',            
+    testo:             '#FDF0D6',            
+    testoBianco:       [245, 242, 236],      
+    sopratitolo:       [168, 182, 200],      
+    secondario:        [178, 190, 206],      
+    etichetta:         [218, 226, 236],      
+    spento:            [120, 135, 165],      
+    suggerimento:      '#94A3B8',            
 
     culturale:         '#EBBF44',
     naturale:          '#B8DD62',
     misto:             '#65DAE3',
     pericolo:          '#ff1500',
-    pericoloLeggibile: [255, 133, 120],      // rosso rosato leggibile sul blu
-    accento:           [232, 84, 72],        // accento rosso della Micro
-    riquadro:          [30, 52, 92],         // foto/mappa della Micro prima del caricamento
+    pericoloLeggibile: [255, 133, 120],      
+    accento:           [232, 84, 72],        
+    riquadro:          [30, 52, 92],         
 
-    // livelli di pericolosità (dal più basso al critico)
+
     livelli: ['#f48c7f', '#ef6b5b', '#e64937', '#d12817', '#9e1108'],
 
     // pannelli e tooltip
     tooltip:       [10, 15, 22, 232],
-    velo:          [16, 21, 36, 175],        // oscura lo sfondo sotto un popup
+    velo:          [16, 21, 36, 175],        
     pannello:      [255, 10],
     bordoPannello: [255, 70],
 
-    // DOM
+    // navbar
     nav:           '#000000',
     navTesto:      '#eff1f3',
     paginaMicro:   'rgb(18, 18, 18)',
@@ -59,7 +40,7 @@ const STILE = {
     frecciaBordo:  'rgb(110, 118, 150)'
   },
 
-  // File dei font (caricati sia per p5 sia come @font-face CSS)
+  // File dei font
   fileFont: {
     urbanic: 'assets/Urbanic.otf',
     bold:    'assets/FuturaBold.otf',
@@ -69,22 +50,22 @@ const STILE = {
     light:   'assets/FuturaLightC.otf'
   },
 
-  // Riempito da caricaFontStile(): STILE.font.urbanic, STILE.font.book, ...
+  
   font: {},
 
-  // Dimensioni del testo (px)
+  // Dimensioni testo 
   testo: {
-    titolo:      60,   // nome della pagina / regione (Urbanic)
-    sopratitolo: 14,   // "UNESCO WORLD HERITAGE"
+    titolo:      60,   
+    sopratitolo: 14,   
     corpo:       14,
     legenda:     11.5,
     piccolo:     11,
     minuscolo:   9.5
   },
 
-  // Spaziature e raggi
+
   misure: {
-    margineX:      50, // titoli allineati a 50px dal bordo sinistro
+    margineX:      50, 
     margineY:      42,
     raggioPannello: 12,
     raggioCard:     8,
@@ -101,20 +82,20 @@ const STILE = {
 };
 
 
-// ---------------------------------------------------------------------
-// 2. CSS DELLA PAGINA (sostituisce i fogli .css)
-// ---------------------------------------------------------------------
+
+// 2. CSS DELLA PAGINA 
+
 (function inserisciCSS() {
   const c = STILE.colori;
   const f = STILE.fileFont;
 
-  // Una classe su <html> per le regole di una sola pagina: pagina-micro, pagina-meso, ...
+ 
   const file   = location.pathname.split('/').pop() || 'index.html';
   const pagina = file.replace('.html', '') || 'index';
   document.documentElement.classList.add('pagina-' + pagina);
 
   const css = `
-    /* ---------- FONT ---------- */
+   
     @font-face { font-family: 'Urbanic'; src: url('${f.urbanic}'); font-display: swap; }
     @font-face { font-family: 'Futura';  src: url('${f.light}');   font-weight: 300; font-display: swap; }
     @font-face { font-family: 'Futura';  src: url('${f.book}');    font-weight: 400; font-display: swap; }
@@ -125,7 +106,7 @@ const STILE = {
     @font-face { font-family: 'futura-pt'; src: url('${f.book}');  font-weight: 400; font-display: swap; }
     @font-face { font-family: 'futura-pt'; src: url('${f.bold}');  font-weight: 700; font-display: swap; }
 
-    /* ---------- VARIABILI ---------- */
+   
     :root {
       --sfondo:         ${c.sfondo};
       --testo:          ${c.testo};
@@ -137,7 +118,7 @@ const STILE = {
       --freccia-bordo:  ${c.frecciaBordo};
     }
 
-    /* ---------- RESET ---------- */
+    
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { margin: 0; padding: 0; }
     body { font-family: ${STILE.nav.font}; background-color: var(--sfondo); }
@@ -145,7 +126,7 @@ const STILE = {
     iframe { border: 0; }
     img { object-fit: cover; }
 
-    /* ---------- NAVBAR ---------- */
+    
     .navbar {
       background-color: var(--nav);
       display: flex;
