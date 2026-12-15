@@ -451,7 +451,7 @@ function disegnaColonnaConBarre(xCentro, yTop, larghezza, altezza) {
     let altTot = constrain(map(barre[i].tot, 0, valoreMax, 0, altMaxBarre), 4, altMaxBarre);
     let altRosso = barre[i].per > 0 ? constrain(map(barre[i].per, 0, valoreMax, 0, altMaxBarre), 3, altTot) : 0;
     let xB = m.xInizioFusto + (i + 1) * m.spazioTraLinee + 1.5;
-    let yB = m.yBotFusto - altTot;
+    let yB = m.yBottomFusto - altTot;
     let sopra = stileMouseSopra({ x: xCentro + xB, y: yTop + yB, w: larghBarra, h: altTot });
     if (sopra) {
       tooltipColonna = {
