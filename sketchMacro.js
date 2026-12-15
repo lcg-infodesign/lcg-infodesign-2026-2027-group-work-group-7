@@ -78,7 +78,7 @@ function aggiornaCentraggioTempio() {
 // SETUP
 async function setup() {
   let canvas = createCanvas(windowWidth, calcolaAltezzaDisponibile());
-  canvas.style('display', 'block');;
+  canvas.style('display', 'block');
   aggiornaCentraggioTempio();
   datiSitoUnesco = await loadTable('assets/dataset.csv', ',', 'header');
 
