@@ -290,6 +290,12 @@ const STILE = {
     /* Colonna destra: titolo rosso e griglia delle 8 cause */
     #intestazione-cause {
       font-size: 16px;
+      font-weight: 400;
+      color: var(--testo);
+    }
+
+    /* Solo "Primary" resta in rosso */
+    #intestazione-cause .testo-primary {
       font-weight: 500;
       color: rgb(255, 133, 120);
     }
