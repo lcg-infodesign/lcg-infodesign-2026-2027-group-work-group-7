@@ -88,48 +88,74 @@ let ultimoSitoRadar = null;
 let tooltipColonna = null;
 let tooltipCategoria = null;
 let categoriaAttiva = null;
-let hoverColonna = null;
+let hoverColonna = false;
+
+// Variabili per la timeline sotto la colonna
+let anniDisponibili       = [];
+let annoSelezionato       = 2026;
+let scrollTimeline        = 0;
+let targetScrollTimeline  = null;
+let trascinandoTimeline   = false;
+let ultimoMouseXTimeline  = 0;
+let timelineBounds        = null;
+let larghColonnaCorrente  = 150;
+
 
 let scorrimentoLista = 0;
 let scorrimentoMassimo = 0;
 let trascinandoBarra = false;
 let barraInfo = null;
 
-// 3. SETUP E RIDIMENSIONAMENTO FINESTRA
 async function setup() {
-  // Crea il canvas sotto la navbar usando la funzione di style.js
   createCanvas(windowWidth, windowHeight - stileAltezzaNav());
 
-  // Legge l'eventuale parametro ?area= dall'URL (es. meso.html?area=EUR)
   let areaScelta = new URLSearchParams(window.location.search).get('area');
   if (areaScelta && NOMI_REGIONI[areaScelta.toUpperCase()]) {
     codiceRegione = areaScelta.toUpperCase();
   }
 
-  // Carica il CSV e tutti i font condivisi tramite style.js
   tabellaUnesco = await loadTable('assets/dataset.csv', ',', 'header');
   await caricaFontStile();
 
-  preparaDati(codiceRegione);
+  let anniTrovati = new Set();
+  for (let r = 0; r < tabellaUnesco.getRowCount(); r++) {
+    if (tabellaUnesco.getString(r, 'Region_Code').trim() !== codiceRegione) continue;
+    let annoNum = parseInt(String(tabellaUnesco.getString(r, 'Year_Inscription') || '').trim(), 10);
+    if (!Number.isNaN(annoNum)) anniTrovati.add(annoNum);
+  }
+
+  anniDisponibili = anniTrovati.size > 0 ? Array.from(anniTrovati).sort((a, b) => a - b) : [];
+  annoSelezionato = anniDisponibili[anniDisponibili.length - 1];
+  scrollTimeline  = anniDisponibili.length - 1;
+
+  preparaDati(codiceRegione, annoSelezionato);
 }
 
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight - stileAltezzaNav());
 }
 
-// 4. LETTURA E PREPARAZIONE DATI DAL CSV
-function preparaDati(regione) {
-  datiColonna.etichetta = NOMI_REGIONI[regione] || regione;
+function preparaDati(regione, annoLimite) {
+  datiColonna.etichetta         = NOMI_REGIONI[regione] || regione;
+  datiColonna.culturali         = 0;
+  datiColonna.naturali          = 0;
+  datiColonna.misti             = 0;
+  datiColonna.culturaliPericolo = 0;
+  datiColonna.naturaliPericolo  = 0;
+  datiColonna.mistiPericolo     = 0;
+
+  sitiInPericolo = [];
   let conteggioPerStato = {};
 
-  // A. Filtra le righe della regione scelta
   for (let r = 0; r < tabellaUnesco.getRowCount(); r++) {
     if (tabellaUnesco.getString(r, 'Region_Code').trim() !== regione) continue;
 
-    let categoria = tabellaUnesco.getString(r, 'Category').trim();
+    let annoNum = parseInt(String(tabellaUnesco.getString(r, 'Year_Inscription') || '').trim(), 10);
+    if (!Number.isNaN(annoNum) && annoLimite !== undefined && annoNum > annoLimite) continue;
+
+    let categoria  = tabellaUnesco.getString(r, 'Category').trim();
     let inPericolo = tabellaUnesco.getString(r, 'Danger').trim().toUpperCase() === 'TRUE';
 
-    // Aggiorna i totali per la colonna architettonica a sinistra
     if (categoria === 'Cultural') {
       datiColonna.culturali++;
       if (inPericolo) datiColonna.culturaliPericolo++;
@@ -141,37 +167,33 @@ function preparaDati(regione) {
       if (inPericolo) datiColonna.mistiPericolo++;
     }
 
-    // Se il sito è in pericolo, lo prepara per il radar e la lista
     if (inPericolo) {
-      let stato = tabellaUnesco.getString(r, 'States_Parties').trim();
+      let stato     = tabellaUnesco.getString(r, 'States_Parties').trim();
       let punteggio = parseFloat(tabellaUnesco.getString(r, 'Danger_Severity_Score').replace(',', '.')) || 3.0;
 
-      // Sceglie il cerchio (0 = interno, 4 = esterno) in base alla gravità
       let livello = 0;
-      if (punteggio >= 4.0) livello = 4;
+      if (punteggio >= 4.0)      livello = 4;
       else if (punteggio >= 3.5) livello = 3;
       else if (punteggio >= 3.1) livello = 2;
       else if (punteggio >= 2.7) livello = 1;
 
-      // Associa il colore della categoria usando la palette di STILE
       let nomeColoreCategoria = 'culturale';
       if (categoria === 'Natural') nomeColoreCategoria = 'naturale';
-      if (categoria === 'Mixed') nomeColoreCategoria = 'misto';
+      if (categoria === 'Mixed')   nomeColoreCategoria = 'misto';
 
       sitiInPericolo.push({
-        id: tabellaUnesco.getString(r, 'ID').trim(),
-        nome: tabellaUnesco.getString(r, 'Name').trim(),
-        stato: stato,
-        macrocategoria: tabellaUnesco.getString(r, 'Danger_Primary_Macrocategory').trim(),
-        punteggio: punteggio,
-        livello: livello,
-        colorePallino: STILE.colori.livelli[livello],
+        id:              tabellaUnesco.getString(r, 'ID').trim(),
+        nome:            tabellaUnesco.getString(r, 'Name').trim(),
+        stato:           stato,
+        macrocategoria:  tabellaUnesco.getString(r, 'Danger_Primary_Macrocategory').trim(),
+        punteggio:       punteggio,
+        livello:         livello,
+        colorePallino:   STILE.colori.livelli[livello],
         coloreCategoria: STILE.colori[nomeColoreCategoria],
-        angolo: -90,
-        raggio: RAGGI_CERCHI[livello]
+        angolo:          -90,
+        raggio:          RAGGI_CERCHI[livello]
       });
 
-      // Conta quanti siti in pericolo ha ogni Stato
       for (let s of stato.split(',')) {
         let nomePulito = abbreviaNomeStato(s.trim());
         conteggioPerStato[nomePulito] = (conteggioPerStato[nomePulito] || 0) + 1;
@@ -179,14 +201,11 @@ function preparaDati(regione) {
     }
   }
 
-  // B. Ordina i siti dal più grave (#1) al meno grave
   sitiInPericolo.sort((a, b) => b.punteggio - a.punteggio);
   sitiInPericolo.forEach((sito, i) => sito.posizione = i + 1);
 
-  // C. Calcola gli angoli degli 8 spicchi e distribuisce i pallini senza sovrapporli
   calcolaSpicchiRadar();
 
-  // D. Ordina i Paesi dal più colpito al meno colpito
   classificaPaesi = Object.entries(conteggioPerStato)
     .map(([paese, totale]) => ({ paese, totale }))
     .sort((a, b) => b.totale - a.totale);
@@ -292,10 +311,12 @@ function draw() {
   let centroRadarX  = width * 0.46;
   let centroRadarY  = height * 0.45;
 
-  let xColonna     = width * 0.11;
-  let yColonna     = height * 0.20;
-  let larghColonna = constrain(width * 0.115, 120, 170);
-  let altColonna   = height * 0.61;
+  let xColonna         = width * 0.11;
+  let yColonna         = height * 0.20;
+  let larghColonna     = constrain(width * 0.115, 120, 170);
+  let altColonna       = height * 0.57;
+  larghColonnaCorrente = larghColonna;
+
 
   // Controlla se il mouse è sopra l'intera colonna (dal capitello alla base)
   hoverColonna = !trascinandoBarra && stileMouseSopra({
@@ -320,6 +341,7 @@ function draw() {
   disegnaTitoloColonna(xColonna);
   disegnaLegendaPericolo();
   disegnaColonna(xColonna, yColonna, larghColonna, altColonna);
+  disegnaTimelineColonna(xColonna, yColonna + altColonna + max(18, altColonna * 0.05), larghColonna);
   disegnaPannelloDestro(xPannello, yPannello, larghPannello, altPannello);
 
   let sitoSopraRadar = null;
@@ -337,6 +359,8 @@ function draw() {
     // Ridisegna colonna e titolo in primo piano sopra la velatura
     disegnaTitoloColonna(xColonna);
     disegnaColonna(xColonna, yColonna, larghColonna, altColonna);
+    disegnaTimelineColonna(xColonna, yColonna + altColonna + max(18, altColonna * 0.05), larghColonna);
+
   }
 
   // 4. CASO B: Hover normale su radar o lista -> la velatura lascia vivo il radar
@@ -514,6 +538,84 @@ for (let b = 0; b < 3; b++) {
   pop();
 }
 // 7. LEGENDA LIVELLI DI PERICOLOSITÀ (SOPRA IL RADAR)
+function disegnaTimelineColonna(xCentro, yFineBase, larghezzaColonna) {
+  push();
+  timelineBounds = null;
+  if (!anniDisponibili || anniDisponibili.length === 0) {
+    pop();
+    return;
+  }
+
+  let maxIndice = anniDisponibili.length - 1;
+  let metaLargh = larghezzaColonna * 0.72;
+  let xSinistra = xCentro - metaLargh;
+  let xDestra   = xCentro + metaLargh;
+  let yLinea    = yFineBase + 38;
+  let yNumeri   = yLinea - 14;
+
+  let sopraTimeline = stileMouseSopra({
+    x: xSinistra - 24,
+    y: yNumeri - 22,
+    w: (xDestra - xSinistra) + 48,
+    h: 54
+  });
+
+  timelineBounds = { xSinistra, xDestra, yNumeri, yLinea, sopraTimeline };
+
+  if (targetScrollTimeline === null) targetScrollTimeline = scrollTimeline;
+  targetScrollTimeline = constrain(targetScrollTimeline, 0, maxIndice);
+
+  if (!trascinandoTimeline && maxIndice > 0) {
+    targetScrollTimeline = lerp(targetScrollTimeline, round(targetScrollTimeline), 0.14);
+  }
+
+  scrollTimeline = lerp(scrollTimeline, targetScrollTimeline, 0.28);
+  if (abs(scrollTimeline - targetScrollTimeline) < 0.001) scrollTimeline = targetScrollTimeline;
+  scrollTimeline = constrain(scrollTimeline, 0, maxIndice);
+
+  let indiceCentrale = constrain(round(scrollTimeline), 0, maxIndice);
+  let annoAttivo     = anniDisponibili[indiceCentrale];
+
+  if (annoAttivo !== annoSelezionato) {
+    annoSelezionato = annoAttivo;
+    preparaDati(codiceRegione, annoSelezionato);
+  }
+
+  stroke(stileColore('tempio', 160));
+  strokeWeight(1.2);
+  line(xSinistra, yLinea, xDestra, yLinea);
+
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.rect(xSinistra - 8, yNumeri - 20, (xDestra - xSinistra) + 16, 36);
+  drawingContext.clip();
+
+  let passoPx = max(46, larghezzaColonna * 0.34);
+  textAlign(CENTER, CENTER);
+
+  for (let i = 0; i < anniDisponibili.length; i++) {
+    let xAnno = xCentro + (i - scrollTimeline) * passoPx;
+    if (xAnno < xSinistra - 35 || xAnno > xDestra + 35) continue;
+
+    let distanza = abs(i - scrollTimeline);
+    let attivo   = i === indiceCentrale && distanza < 0.55;
+    let alpha    = constrain(map(distanza, 0, 2.5, 255, 35), 25, 255);
+
+    let colAnno = attivo ? color(255) : stileColore('tempio');
+    colAnno.setAlpha(alpha);
+
+    noStroke();
+    stileFont(attivo ? 'demi' : 'light', attivo ? 14 : 11);
+    fill(colAnno);
+    text(anniDisponibili[i], xAnno, yNumeri);
+  }
+  drawingContext.restore();
+
+  stroke(255, 210);
+  strokeWeight(1.5);
+  line(xCentro - 10, yLinea, xCentro + 10, yLinea);
+  pop();
+}
 
 function disegnaLegendaPericolo() {
   push();
@@ -979,21 +1081,45 @@ function disegnaTooltipCategoria(info) {
 // 11. EVENTI DEL MOUSE (CLICK, TRASCINAMENTO, ROTELLINA)
 
 function mousePressed() {
+  if (timelineBounds && timelineBounds.sopraTimeline) {
+    trascinandoTimeline  = true;
+    ultimoMouseXTimeline = mouseX;
+    if (targetScrollTimeline === null) targetScrollTimeline = scrollTimeline;
+    return;
+  }
+
   if (barraInfo && stileMouseSopra({ x: barraInfo.x - 6, y: barraInfo.y, w: 19, h: barraInfo.h })) {
     trascinandoBarra = true;
     aggiornaScorrimento();
     return;
   }
+
   if (sitoEvidenziato) {
     window.location.href = 'micro.html?id=' + encodeURIComponent(sitoEvidenziato.id) + '&area=' + encodeURIComponent(codiceRegione);
   }
 }
+
 function mouseDragged() {
+  if (trascinandoTimeline && anniDisponibili.length > 1) {
+    let deltaX           = mouseX - ultimoMouseXTimeline;
+    ultimoMouseXTimeline = mouseX;
+    let passoPx          = max(46, larghColonnaCorrente * 0.34);
+    let maxIndice        = anniDisponibili.length - 1;
+
+    if (targetScrollTimeline === null) targetScrollTimeline = scrollTimeline;
+    targetScrollTimeline = constrain(targetScrollTimeline - deltaX / passoPx, 0, maxIndice);
+    scrollTimeline       = targetScrollTimeline;
+    return;
+  }
+
   if (trascinandoBarra) aggiornaScorrimento();
 }
+
 function mouseReleased() {
-  trascinandoBarra = false;
+  trascinandoTimeline = false;
+  trascinandoBarra    = false;
 }
+
 function aggiornaScorrimento() {
   if (!barraInfo) return;
   let corsa = barraInfo.h - barraInfo.altCursore;
@@ -1001,7 +1127,16 @@ function aggiornaScorrimento() {
   let pos = constrain(mouseY - barraInfo.y - barraInfo.altCursore / 2, 0, corsa);
   scorrimentoLista = (pos / corsa) * scorrimentoMassimo;
 }
+
 function mouseWheel(event) {
+  if (timelineBounds && timelineBounds.sopraTimeline && anniDisponibili.length > 1) {
+    let maxIndice = anniDisponibili.length - 1;
+    if (targetScrollTimeline === null) targetScrollTimeline = scrollTimeline;
+    let passo = constrain(abs(event.delta) / 50, 0.35, 2.2) * Math.sign(event.delta);
+    targetScrollTimeline = constrain(targetScrollTimeline + passo, 0, maxIndice);
+    return false;
+  }
+
   let larghezzaPannello = constrain(width * 0.25, 285, 380);
   if (mouseX >= width - larghezzaPannello - 36 && scorrimentoMassimo > 0) {
     scorrimentoLista = constrain(scorrimentoLista + event.delta * 0.6, 0, scorrimentoMassimo);
