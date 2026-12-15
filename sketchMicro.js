@@ -1,26 +1,26 @@
-// 1. IMPOSTAZIONI, VARIABILI GLOBALI E DATI FISSI
+// VARIABILI
 
-let tabella;                 // Dataset CSV completo
-let sitiInPericolo = [];     // Lista filtrata dei soli siti con Danger = TRUE
-let indice = 0;              // Indice del sito attualmente visualizzato
-let sitoAttuale;             // Riga del CSV del sito corrente
-let codiceAreaCorrente = ''; // Filtro regione letto dall'URL
+let tabella;                 // dataset CSV completo
+let sitiInPericolo = [];     // lista siti solo con Danger = TRUE
+let indice = 0;              // indice del sito visualizzato
+let sitoAttuale;             // riga del CSV del sito corrente
+let codiceAreaCorrente = ''; // filtro regione letto dall'URL
 
-// Istanze p5.js per i piccoli elementi grafici della pagina
+// istanze p5.js per elementi grafici della pagina
 let p5DangerLevel;
 let p5Timeline;
 let p5PuntatorePaese;
 let p5IconeCause = [];
 let statoIconeCause = [];
 
-// Palette presa da style.js
+// palette da style.js
 let coloreSfondo     = STILE.colori.sfondo;
 let coloreTempio     = STILE.colori.tempio;
 let coloreTesto      = STILE.colori.testo;
 let coloreRosso      = STILE.colori.pericolo;
 let coloreRossoTesto = 'rgb(' + STILE.colori.pericoloLeggibile.join(',') + ')';
 
-// Nomi delle regioni per il pulsante Back to...
+// nomi regioni per pulsante "Back to..."
 let nomiRegioni = {
   EUR: 'EUROPE',
   AMR: 'AMERICAS',
@@ -29,14 +29,14 @@ let nomiRegioni = {
   ARB: 'ARAB STATES'
 };
 
-// Configurazione mappa MapLibre
+// configurazione mappa di MapLibre
 let mappa;
 let markerSito;
 let mappaPronta = false;
 let MAPTILER_KEY = 'irW14PRe4mZIvyt4X7jE';
 let MAPTILER_STYLE_URL = 'https://api.maptiler.com/maps/01a22d76-bb14-77c6-9f41-c4b630670b73/style.json?key=' + MAPTILER_KEY;
 
-// Le 8 macrocategorie di pericolo (nome nel CSV, etichetta a schermo, forma icona)
+// 8 macrocategorie di pericolo (nome nel CSV, testo visualizzato, icona)
 let cause = [
   { nomeCSV: 'Armed Conflict & Instability',            testo: 'Armed Conflict\n& Instability',            tipo: 'bomba' },
   { nomeCSV: 'Urban Development & Infrastructure',      testo: 'Urban Development\n& Infrastructure',      tipo: 'palazzo' },
@@ -49,12 +49,12 @@ let cause = [
 ];
 
 
-// 2. SETUP E RIDIMENSIONAMENTO FINESTRA
+// SETUP + DIMENSIONE FINESTRA
 
 async function setup() {
-  noCanvas(); // La pagina usa mini-canvas p5 separati dentro i rispettivi contenitori HTML
+  noCanvas(); // canvas p5 separati dentro i contenitori HTML
 
-  // Crea i mini-canvas, impagina la schermata e prepara la mappa
+  // mini-canvas, impaginazione schermata e mappa
   p5PuntatorePaese = new p5(puntatorePaeseSketch);
   p5DangerLevel    = new p5(dangerLevelSketch);
   p5Timeline       = new p5(timelineSketch);
@@ -63,14 +63,14 @@ async function setup() {
   applicaLayoutSchermo();
   inizializzaMappa();
 
-  // Carica il file CSV
+  // caricamento file CSV
   tabella = await loadTable('assets/dataset.csv', ',', 'header');
   if (!tabella || tabella.getRowCount() === 0) {
     document.getElementById('titolo-sito').innerText = 'Dataset non trovato';
     return;
   }
 
-  // Filtra solo i siti attualmente in pericolo
+  // solo i siti attualmente in pericolo
   let tuttiPericolo = [];
   for (let i = 0; i < tabella.getRowCount(); i++) {
     let valoreDanger = String(tabella.getString(i, 'Danger') || '').trim().toUpperCase();
@@ -79,12 +79,12 @@ async function setup() {
     }
   }
 
-  // Legge eventuali parametri passati nell'URL
+  // parametri URL pulito
   let parametri = new URLSearchParams(window.location.search);
   let idUrl     = (parametri.get('id') || '').trim();
   let areaUrl   = (parametri.get('area') || '').trim().toUpperCase();
 
-  // Se arriva un'area dalla pagina Meso, limita lo scorrimento ai siti di quella regione
+  // filtra i siti da visualizzare solo della macroarea selezionata
   if (areaUrl && nomiRegioni[areaUrl]) {
     let filtrati = tuttiPericolo.filter(function(r) {
       return String(r.getString('Region_Code') || '').trim().toUpperCase() === areaUrl;
@@ -95,7 +95,7 @@ async function setup() {
     sitiInPericolo = tuttiPericolo;
   }
 
-  // Se nell'URL c'è un ID preciso, parte da quel sito
+  // parte dal sito selezionato (con ID preciso)
   if (idUrl) {
     let idx = sitiInPericolo.findIndex(function(r) {
       return String(r.getString('ID') || '').trim() === idUrl;
@@ -103,7 +103,7 @@ async function setup() {
     if (idx !== -1) indice = idx;
   }
 
-  // Collega frecce a schermo e tastiera
+  // collegamento frecce scorrimento di siti
   document.getElementById('btn-prev').addEventListener('click', vaiIndietro);
   document.getElementById('btn-next').addEventListener('click', vaiAvanti);
 
@@ -115,6 +115,7 @@ async function setup() {
   mostraSito();
 }
 
+// ridimensionamento dimensione canvas
 function windowResized() {
   let m = calcolaMisureSchermo();
   applicaLayoutSchermo();
@@ -134,20 +135,23 @@ function windowResized() {
 }
 
 
-// 3. NAVIGAZIONE + AGGIORNAMENTO CONTENUTI DELLA SCHEDA
+// NAVIGAZIONE + CONTENUTI DELLA SCHEDA
 
+// funzione per andare indietro
 function vaiIndietro() {
   if (sitiInPericolo.length === 0) return;
   indice = (indice - 1 + sitiInPericolo.length) % sitiInPericolo.length;
   mostraSito();
 }
 
+// funzione per andare avanti
 function vaiAvanti() {
   if (sitiInPericolo.length === 0) return;
   indice = (indice + 1) % sitiInPericolo.length;
   mostraSito();
 }
 
+// funzione per mostrare il sito
 function mostraSito() {
   if (sitiInPericolo.length === 0) {
     document.getElementById('titolo-sito').innerText = 'Nessun sito in pericolo trovato';
@@ -156,7 +160,7 @@ function mostraSito() {
 
   sitoAttuale = sitiInPericolo[indice];
 
-  // Aggiorna il link Back to... verso la regione di appartenenza
+  // link di "Back to..." verso la macroarea
   let idSito  = String(sitoAttuale.getString('ID') || '').trim();
   let regSito = codiceAreaCorrente || String(sitoAttuale.getString('Region_Code') || '').trim().toUpperCase();
   let btnBack = document.getElementById('btn-back-meso');
@@ -166,28 +170,28 @@ function mostraSito() {
     btnBack.innerText = '← BACK TO ' + (nomiRegioni[regSito] || 'MESO');
   }
 
-  // Aggiorna l'URL nella barra del browser senza ricaricare la pagina
+  // aggiornamento URL nella barra del browser senza ricaricare la pagina
   let nuovoUrl = '?id=' + encodeURIComponent(idSito);
   if (regSito) nuovoUrl += '&area=' + encodeURIComponent(regSito);
   window.history.replaceState(null, '', nuovoUrl);
 
-  // Compila titolo, Paese, categoria e descrizione
+  // titolo, paese, categoria e descrizione
   let categoriaRaw = String(sitoAttuale.getString('Category') || '').trim();
   document.getElementById('titolo-sito').innerText      = String(sitoAttuale.getString('Name') || '').toUpperCase();
   document.getElementById('paese-sito').innerText       = String(sitoAttuale.getString('States_Parties') || '').replace(/\s*,\s*/g, ', ');
   document.getElementById('categoria-sito').innerText   = categoriaRaw + ' Site';
   document.getElementById('descrizione-sito').innerText = String(sitoAttuale.getString('Danger_Justification') || '');
 
-  // Riadatta le altezze in base alla lunghezza del nuovo titolo
+  // adattamento altezze in base a lunghezza titolo
   applicaLayoutSchermo();
 
-  // Colora il pallino accanto alla categoria
+  // pallino categoria colorato
   let pallino = document.getElementById('pallino-verde');
   if (pallino) {
     pallino.style.backgroundColor = coloreCategoria(categoriaRaw);
   }
 
-  // Carica la foto del sito (nascondendola se il link manca o dà errore)
+  // foto del sito (nascosta se errore)
   let linkFoto = String(sitoAttuale.getString('Image') || '').trim();
   let imgEl = document.getElementById('foto-sito');
   if (linkFoto) {
@@ -198,7 +202,7 @@ function mostraSito() {
     imgEl.style.display = 'none';
   }
 
-  // Ridisegna icone, mappa e mini-canvas
+  // aggiorna icone, mappa e canvas
   aggiornaCause();
   aggiornaMappa();
 
@@ -207,6 +211,7 @@ function mostraSito() {
   if (p5Timeline)       p5Timeline.redraw();
 }
 
+// colora pallino per categoria
 function coloreCategoria(categoria) {
   let c = String(categoria || '').trim().toLowerCase();
   if (c.includes('natural'))  return STILE.colori.naturale;
@@ -216,32 +221,31 @@ function coloreCategoria(categoria) {
 }
 
 
-// 4. IMPAGINAZIONE E CALCOLO DELLE PROPORZIONI DELLO SCHERMO
+// IMPAGINAZIONE + PROPORZIONI SCHERMO
 
 function calcolaMisureSchermo() {
-  let wSchermo      = Math.max(900, windowWidth);
-  let altezzaNavbar = stileAltezzaNav() || 48;
+  let wSchermo = Math.max(900, windowWidth);
 
-  // Margine laterale del 3% per lato
+  // margine laterale del 3% per lato
   let margineEsterno      = Math.round(wSchermo * 0.03);
   let larghezzaTotale     = wSchermo - margineEsterno * 2;
   let sinistraContenitore = margineEsterno;
 
-  // Divisione orizzontale - colonna sinistra (43%) e area destra (57%)
+  // divisione orizzontale con colonna sinistra (43%) e area destra (57%)
   let gapColonne   = Math.round(larghezzaTotale * 0.032);
   let largSinistra = Math.round((larghezzaTotale - gapColonne) * 0.43);
   let largDestra   = larghezzaTotale - gapColonne - largSinistra;
 
-  // L'area destra si divide in colonna centrale dati (59%) e colonna icone (41%)
+  // area destra divisa in colonna centrale dati (59%) e colonna icone (41%)
   let gapInternoDestra = Math.round(largDestra * 0.045);
   let largColonnaDati  = Math.round((largDestra - gapInternoDestra) * 0.59);
   let largColonnaCause = largDestra - gapInternoDestra - largColonnaDati;
   let leftColonnaCause = largColonnaDati + gapInternoDestra;
 
-  // Divisione verticale - foto e mappa hanno la stessa altezza
-  let topContenitore    = 26;   // come top di .top-links in style.js
+  // divisione verticale con foto e mappa della stessa altezza
+  let topContenitore    = 26;
   let margineFondoExtra = 44;
-  let altGrezza         = Math.max(540, windowHeight - altezzaNavbar - topContenitore * 2 - margineFondoExtra);
+  let altGrezza         = Math.max(540, windowHeight - topContenitore * 2 - margineFondoExtra);
   let gapSx             = 22;
 
   let altezzaFoto  = Math.floor((altGrezza - gapSx) / 2);
@@ -269,7 +273,7 @@ function calcolaMisureSchermo() {
 function applicaLayoutSchermo() {
   let m = calcolaMisureSchermo();
 
-  // Contenitore principale
+  // contenitore principale
   let mainEl = document.getElementById('contenitore-principale');
   mainEl.style.width     = m.larghezzaTotale + 'px';
   mainEl.style.height    = m.altezzaTot + 'px';
@@ -277,7 +281,7 @@ function applicaLayoutSchermo() {
   mainEl.style.left      = m.sinistraContenitore + 'px';
   mainEl.style.top       = m.topContenitore + 'px';
 
-  // Colonna sinistra (foto + mappa)
+  // colonna sinistra (foto + mappa)
   let colSx = document.getElementById('colonna-sinistra');
   colSx.style.width  = m.largSinistra + 'px';
   colSx.style.height = m.altezzaTot + 'px';
@@ -296,7 +300,7 @@ function applicaLayoutSchermo() {
   boxMappa.style.left   = '0px';
   boxMappa.style.top    = m.topMappa + 'px';
 
-  // Area centrale pulsante Back to... e titolo
+  // colonna centrale con pulsante "Back to..." e titolo
   let colDx = document.getElementById('colonna-destra');
   colDx.style.width  = m.largDestra + 'px';
   colDx.style.height = m.altezzaTot + 'px';
@@ -310,7 +314,7 @@ function applicaLayoutSchermo() {
   let barraRitorno   = document.getElementById('barra-ritorno');
   let topSottoTitolo = barraRitorno.offsetHeight + 12 + rigaTitolo.offsetHeight + 22;
 
-  // Colonna centrale alta - Stato, Categoria, Danger level e Timeline
+  // colonna centrale con stato, categoria, danger level e timeline
   let colImpilata = document.getElementById('colonna-impilata');
   colImpilata.style.width          = m.largColonnaDati + 'px';
   colImpilata.style.height         = 'auto';
@@ -321,7 +325,7 @@ function applicaLayoutSchermo() {
 
   document.getElementById('sottotitoli').style.width = m.largColonnaDati + 'px';
 
-  // Colonna centrale bassa - descrizione allineata all'altezza della mappa
+  // colonna centrale bassa con descrizione allineata a mappa
   let fineDati = topSottoTitolo + colImpilata.offsetHeight;
   let topDescrizione = Math.max(m.topMappa, fineDati + 24);
   let altMaxDescrizione = Math.max(140, m.altezzaTot - topDescrizione);
@@ -332,7 +336,7 @@ function applicaLayoutSchermo() {
   descrizione.style.left      = '0px';
   descrizione.style.top       = topDescrizione + 'px';
 
-  // Colonna destra - titolo sezione + griglia 2x4 delle cause
+  // colonna destra con titolo sezione e griglia 2x4 cause
   let sezCause = document.getElementById('sezione-cause');
   let altSezioneCause = Math.max(320, m.altezzaTot - topSottoTitolo);
   sezCause.style.width  = m.largColonnaCause + 'px';
@@ -352,7 +356,7 @@ function applicaLayoutSchermo() {
   if (mappa) mappa.resize();
 }
 
-// Riduce la grandezza del font se il nome del sito supera le 2 righe
+// se titolo supera le due righe si rimpicciolisce
 function adattaTitoloSuDueRighe(largDestra) {
   let titolo  = document.getElementById('titolo-sito');
   let btnPrev = document.getElementById('btn-prev');
@@ -363,7 +367,7 @@ function adattaTitoloSuDueRighe(largDestra) {
   titolo.style.lineHeight = String(interlinea);
   titolo.style.fontSize   = dimTitolo + 'px';
 
-  // Evita che parole molto lunghe vengano spezzate a metà
+  // parole lunghe unite
   let parole = String(titolo.innerText || '').trim().split(/\s+/);
   let ultimaParola = parole[parole.length - 1] || '';
 
@@ -384,15 +388,16 @@ function adattaTitoloSuDueRighe(largDestra) {
     altezzaMaxDueRighe = dimTitolo * interlinea * 2 + 4;
   }
 
+  // adattamento dimensione delle frecce a titolo
   let dimFrecce = Math.max(30, Math.round(dimTitolo * 0.72));
   btnPrev.style.fontSize = dimFrecce + 'px';
   btnNext.style.fontSize = dimFrecce + 'px';
 }
 
 
-// 5. MINI-CANVAS P5.JS (PUNTATORE, GRAVITÀ E LINEA DEL TEMPO)
+// MINI-CANVAS
 
-// Segnaposto a goccia accanto al nome dello Stato
+// simbolo luogo vicino a nome stato
 function puntatorePaeseSketch(p) {
   p.setup = function() {
     let cnv = p.createCanvas(14, 18);
@@ -411,7 +416,7 @@ function puntatorePaeseSketch(p) {
   };
 }
 
-// Barra con i 5 pallini del livello di pericolo e punteggio numerico
+// 5 pallini danger level e numero
 function dangerLevelSketch(p) {
   p.setup = function() {
     let m = calcolaMisureSchermo();
@@ -442,7 +447,7 @@ function dangerLevelSketch(p) {
     let palliniPieni = Math.round(score);
     let testoScore = score.toFixed(2) + '/5';
 
-    // Spaziatura simmetrica prima e dopo i 5 pallini
+    // spazio simmetrico prima e dopo i pallini
     let largEtichetta = p.textWidth(etichetta);
     p.textSize(14);
     let largScore = p.textWidth(testoScore);
@@ -477,7 +482,7 @@ function dangerLevelSketch(p) {
   };
 }
 
-// Linea del tempo con anno di iscrizione -> ingresso nella lista in pericolo -> oggi
+// linea del tempo
 function timelineSketch(p) {
   p.setup = function() {
     let m = calcolaMisureSchermo();
@@ -505,7 +510,7 @@ function timelineSketch(p) {
     if (annoPericolo < annoInizio) annoPericolo = annoInizio;
     if (annoPericolo > annoFine)   annoPericolo = annoFine;
 
-    // Suddivide la barra tra periodo sicuro (blu-grigio) e periodo in pericolo (rosso)
+    // barra divisa blu e rosso
     let totaleAnni = Math.max(1, annoFine - annoInizio);
     let largBlu    = largBarra * ((annoPericolo - annoInizio) / totaleAnni);
     let largRossa  = largBarra - largBlu;
@@ -517,29 +522,34 @@ function timelineSketch(p) {
     p.fill(coloreRosso);
     p.rect(largBlu, yBarra, largRossa, 6, 3);
 
-    // Date sotto la barra, senza sovrapposizioni con anni vicini
+    // date senza sovrapposizioni con anni vicini
     p.textFont('Futura');
     p.textSize(12);
     p.textAlign(p.LEFT, p.CENTER);
 
-    let xDestra = Math.max(40, largBarra - 32);
-    let distMin = 36;
+    let xDestra = Math.max(40, largBarra - 32); // anno finale a destra
+    let distMin = 36; // distanza minima per non sovrapporre
 
+    // CASO 1: tutti e tre gli anni coincidono -> mostra lo stesso anno rosso sia a sinistra che a destra
     if (annoInizio === annoPericolo && annoPericolo === annoFine) {
       p.fill(coloreRossoTesto);
       p.text(annoFine, 0, yTesto);
+      p.text(annoFine, xDestra, yTesto);
 
+    // CASO 2: entrato in pericolo subito all'inizio -> mostra inizio (rosso) a sinistra e fine a destra
     } else if (annoPericolo === annoInizio) {
       p.fill(coloreRossoTesto);
       p.text(annoPericolo, 0, yTesto);
       p.text(annoFine, xDestra, yTesto);
 
+    // CASO 3: entrato in pericolo nell'ultimo anno -> mostra inizio (blu) a sinistra e fine (rosso) a destra
     } else if (annoPericolo === annoFine) {
       p.fill(STILE.colori.secondario);
       p.text(annoInizio, 0, yTesto);
       p.fill(coloreRossoTesto);
       p.text(annoPericolo, xDestra, yTesto);
 
+    // CASO 4: tre anni diversi -> mostra inizio (blu) a sinistra, fine (rosso) a destra e anno di pericolo (rosso) nel mezzo
     } else {
       p.fill(STILE.colori.secondario);
       p.text(annoInizio, 0, yTesto);
@@ -547,6 +557,7 @@ function timelineSketch(p) {
       p.fill(coloreRossoTesto);
       p.text(annoFine, xDestra, yTesto);
 
+      // data centrale mai sovrapposta agli altri due
       let xPericolo = Math.min(xDestra - distMin, Math.max(distMin, largBlu - 12));
       if (xPericolo > 22 && xPericolo < xDestra - 22) {
         p.fill(coloreRossoTesto);
@@ -557,9 +568,9 @@ function timelineSketch(p) {
 }
 
 
-// 6. GRIGLIA DELLE 8 CAUSE DI PERICOLO E DISEGNO ICONE
+// GRIGLIA 8 CAUSE DI PERICOLO
 
-// Calcola dimensioni, righe, colonne e spaziature della griglia 2x4 delle cause
+// dimensioni, righe, colonne e spaziature della griglia 2x4 delle cause
 function metricheGrigliaCause(m) {
   let sezCause      = document.getElementById('sezione-cause');
   let intCause      = document.getElementById('intestazione-cause');
@@ -568,16 +579,16 @@ function metricheGrigliaCause(m) {
   let altSez = parseFloat(sezCause.style.height) || 350;
   let altInt = intCause ? intCause.offsetHeight : 22;
 
-  // Allinea la prima riga di icone alla riga "Danger level:"
+  // icone allineate a "Danger level:"
   let offsetDanger = (sottotitoliEl && sottotitoliEl.offsetHeight > 0) ? sottotitoliEl.offsetHeight + 16 : 56;
   let topGriglia   = Math.max(altInt + 26, offsetDanger);
 
-  // Distribuisce le 4 righe nello spazio verticale disponibile fino al fondo della mappa
+  // 4 righe distribuite fino alla fine della mappa
   let altDisponibile = Math.max(300, altSez - topGriglia);
   let altRiga        = 86;
   let gapRighe       = Math.max(6, Math.floor((altDisponibile - 4 * altRiga) / 3));
 
-  // Divide la larghezza della colonna destra in 2 colonne con un margine centrale di 20px
+  // colonna destra divisa in 2 con margine centrale 20px
   let gapColonneCause = 20;
   let largCella = Math.floor((m.largColonnaCause - gapColonneCause) / 2);
 
@@ -592,13 +603,13 @@ function metricheGrigliaCause(m) {
   };
 }
 
-// Crea una sola volta gli 8 riquadri HTML e i rispettivi mini-canvas p5 delle icone
+// 8 riquadri HTML e mini-canvas delle icone
 function inizializzaGrigliaCause() {
   let m  = calcolaMisureSchermo();
   let mg = metricheGrigliaCause(m);
   let boxCause = document.getElementById('griglia-cause');
 
-  // Pulisce la griglia e azzera gli array delle istanze p5
+  // griglia da zero
   boxCause.innerHTML = '';
   p5IconeCause = [];
   statoIconeCause = [];
@@ -607,16 +618,16 @@ function inizializzaGrigliaCause() {
   boxCause.style.left   = '0px';
   boxCause.style.top    = mg.topGriglia + 'px';
 
-  // Cicla sulle 8 macrocategorie per costruire ogni singola cella
+  // ciclo sulle 8 macrocategorie per costruire ogni singola cella
   for (let i = 0; i < cause.length; i++) {
     let c = cause[i];
     statoIconeCause.push({ tipo: c.tipo, colore: coloreTempio });
 
-    // Calcola colonna (0 o 1) e riga (da 0 a 3) nella griglia 2x4
+    // colonna (0 o 1) e riga (da 0 a 3) nella griglia 2x4
     let col = i % 2;
     let rig = Math.floor(i / 2);
 
-    // Crea il contenitore della singola causa, inizialmente spento (opacità 32%)
+    // contenitore della singola causa, inizialmente spento (opacità 35%)
     let cella = document.createElement('div');
     cella.className        = 'causa-box';
     cella.id               = 'causa-box-' + i;
@@ -625,15 +636,15 @@ function inizializzaGrigliaCause() {
     cella.style.left       = (col * (mg.largCella + mg.gapColonneCause)) + 'px';
     cella.style.top        = (rig * (mg.altRiga + mg.gapRighe)) + 'px';
     cella.style.alignItems = 'flex-start';
-    cella.style.opacity    = '0.32';
+    cella.style.opacity    = '0.35';
 
-    // Crea il riquadro che ospiterà il mini-canvas p5 dell'icona
+    // riquadro del mini-canvas dell'icona
     let iconaHolder = document.createElement('div');
     iconaHolder.id           = 'icona-causa-' + i;
     iconaHolder.style.width  = mg.largBloccoIcona + 'px';
     iconaHolder.style.height = '44px';
 
-    // Crea l'etichetta testuale sotto l'icona sostituendo \n con <br>
+    // etichetta testuale sotto l'icona
     let testoDiv = document.createElement('div');
     testoDiv.className       = 'causa-testo';
     testoDiv.id              = 'testo-causa-' + i;
@@ -646,7 +657,7 @@ function inizializzaGrigliaCause() {
     cella.appendChild(testoDiv);
     boxCause.appendChild(cella);
 
-    // Inizializza un mini-canvas p5 dedicato per disegnare l'icona vettoriale
+    // mini-canvas p5 per disegnare l'icona vettoriale
     let istanza = new p5(function(p) {
       p.setup = function() {
         let iconCnv = p.createCanvas(mg.largBloccoIcona, 44);
@@ -665,7 +676,7 @@ function inizializzaGrigliaCause() {
   }
 }
 
-// Aggiorna colori e opacità delle 8 cause leggendo i dati del sito corrente dal CSV
+// colori e opacità delle 8 cause secondo i dati del sito corrente CSV
 function aggiornaCause() {
   let m  = calcolaMisureSchermo();
   let mg = metricheGrigliaCause(m);
@@ -674,7 +685,7 @@ function aggiornaCause() {
   let primaria = '';
   let elencoCause = [];
 
-  // Estrae la causa principale e l'elenco completo delle cause separate da ";"
+  // causa principale ed elenco completo cause
   if (sitoAttuale) {
     primaria = String(sitoAttuale.getString('Danger_Primary_Macrocategory') || '').trim().toLowerCase();
     elencoCause = String(sitoAttuale.getString('Danger_Macrocategories') || '')
@@ -687,28 +698,28 @@ function aggiornaCause() {
   boxCause.style.left   = '0px';
   boxCause.style.top    = mg.topGriglia + 'px';
 
-  // Controlla per ognuna delle 8 cause se è primaria, attiva o non presente
+  // causa primaria ricerca
   for (let i = 0; i < cause.length; i++) {
     let c = cause[i];
     let nomeLow    = c.nomeCSV.toLowerCase();
     let isPrimaria = (primaria !== '' && nomeLow === primaria);
     let attiva     = isPrimaria || elencoCause.includes(nomeLow);
 
-    // Rosso per causa primaria, crema per cause attive, spento per quelle non presenti
     let opacita     = '0.32';
     let coloreIcona = coloreTempio;
     let coloreLabel = STILE.colori.spento;
 
-    if (isPrimaria) {
+    if (isPrimaria) { // rosso - causa primaria
       opacita     = '1';
       coloreIcona = coloreRosso;
       coloreLabel = coloreRossoTesto;
-    } else if (attiva) {
+    } else if (attiva) { // crema - cause attive
       opacita     = '1';
       coloreIcona = coloreTesto;
       coloreLabel = coloreTesto;
     }
 
+    // posizionamento di tutte
     let col = i % 2;
     let rig = Math.floor(i / 2);
 
@@ -737,7 +748,7 @@ function aggiornaCause() {
   }
 }
 
-// Disegna l'icona vettoriale richiesta su una griglia virtuale 100x100 centrata
+// disegna le icone vettoriali
 function disegnaIconaP5(p, tipo, dimensione, colore) {
   p.push();
   p.translate(p.width / 2, p.height / 2);
@@ -871,14 +882,14 @@ function disegnaIconaP5(p, tipo, dimensione, colore) {
 }
 
 
-// 7. MAPPA (MAPLIBRE)
+// MAPPA
 
-// Crea la mappa dentro il div #mappa, aggiunge il segnaposto e prepara il cerchio dell'area
+// mappa, segnaposto e cerchio
 function inizializzaMappa() {
   // Se il contenitore HTML non esiste o la libreria MapLibre non è caricata, esce subito
   if (!document.getElementById('mappa') || typeof maplibregl === 'undefined') return;
 
-  // Inizializza la mappa con lo stile personalizzato MapTiler e un punto di partenza provvisorio
+  // mappa con stile personalizzato e un punto di partenza provvisorio
   // Nota: MapLibre usa sempre l'ordine [longitudine, latitudine]
   mappa = new maplibregl.Map({
     container: 'mappa',
@@ -887,23 +898,21 @@ function inizializzaMappa() {
     zoom: 4.5
   });
 
-  // Aggiunge i pulsanti + e - per lo zoom nell'angolo in alto a sinistra (senza bussola)
+  // pulsanti + e -
   mappa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
 
-  // Crea il segnaposto rosso (marker) e lo posiziona sulla mappa
+  // segnaposto rosso (marker) sulla mappa
   markerSito = new maplibregl.Marker({ color: coloreRosso })
     .setLngLat([35.4074, 33.2243])
     .addTo(mappa);
 
-  // Aspetta che lo stile grafico della mappa sia completamente caricato prima di aggiungere i livelli
-  mappa.on('load', function() {
-    // Registra una sorgente dati GeoJSON che conterrà il poligono circolare del sito
-    mappa.addSource('area-sito', {
+  mappa.on('load', function() { // mappa pronta
+    mappa.addSource('area-sito', { // contenitore dati
       type: 'geojson',
-      data: creaCerchioGeoJSON(33.2243, 35.4074, 15000)
+      data: creaCerchioGeoJSON(33.2243, 35.4074, 15000) // cerchio
     });
 
-    // Livello 1: riempimento interno rosso semitrasparente del cerchio
+    // Livello 1: interno
     mappa.addLayer({
       id: 'area-sito-riempimento',
       type: 'fill',
@@ -911,7 +920,7 @@ function inizializzaMappa() {
       paint: { 'fill-color': coloreRosso, 'fill-opacity': 0.28 }
     });
 
-    // Livello 2: linea di contorno rossa attorno al cerchio
+    // Livello 2: contorno
     mappa.addLayer({
       id: 'area-sito-bordo',
       type: 'line',
@@ -919,46 +928,46 @@ function inizializzaMappa() {
       paint: { 'line-color': coloreRosso, 'line-width': 2 }
     });
 
-    // Segnala che la mappa è pronta e la aggiorna subito sui dati del sito corrente
+    // mappa è pronta
     mappaPronta = true;
     aggiornaMappa();
   });
 }
 
-// Sposta la mappa, il segnaposto e il cerchio ogni volta che si cambia sito
+// transizione della mappa quando si cambia sito
 function aggiornaMappa() {
   if (!mappa || !mappaPronta || !sitoAttuale) return;
 
-  // Legge latitudine e longitudine dal CSV del sito corrente
+  // latitudine e longitudine dal CSV del sito corrente
   let coords = estraiCoordinate(sitoAttuale);
   if (!coords) return;
 
-  // Calcola quanto deve essere grande il cerchio e quanto zoomare
+  // dimensione cerchio e zoom
   let raggio = calcolaRaggioDaArea(sitoAttuale);
   let zoom   = zoomDaCategoriaArea(sitoAttuale, raggio);
 
-  // Sposta il segnaposto rosso sulle nuove coordinate
+  // segnaposto rosso sulle nuove coordinate
   if (markerSito) markerSito.setLngLat([coords.lon, coords.lat]);
 
-  // Ricalcola il poligono circolare e aggiorna la sorgente dati della mappa
+  // cambio del cerchio
   let source = mappa.getSource('area-sito');
   if (source) source.setData(creaCerchioGeoJSON(coords.lat, coords.lon, raggio));
 
-  // Anima lo spostamento della visuale fino al nuovo sito
+  // spostamento della visuale
   mappa.flyTo({ center: [coords.lon, coords.lat], zoom: zoom });
 }
 
-// Costruisce un poligono GeoJSON a 64 lati (un cerchio) attorno a (lat, lon) dato il raggio in metri
+// cerchio attorno a (lat, lon) con r in metri
 function creaCerchioGeoJSON(lat, lon, raggioMetri) {
   let punti = 64;
   let coords = [];
 
-  // Converte i metri in gradi: 1 grado di latitudine equivale a circa 111.320 metri,
-  // mentre per la longitudine si tiene conto del restringimento dei meridiani con cos(lat)
+  // metri in gradi nella latitudine (1 grado = 111.320 metri)
+  // longitudine con meridiani cos(lat)
   let gradiLat = raggioMetri / 111320;
   let gradiLon = raggioMetri / (111320 * Math.cos((lat * Math.PI) / 180));
 
-  // Calcola i 64 punti lungo la circonferenza e li salva nel formato [lon, lat]
+  // 64 punti lungo la circonferenza e formato [lon, lat]
   for (let i = 0; i <= punti; i++) {
     let angolo = (i * 2 * Math.PI) / punti;
     coords.push([
@@ -967,7 +976,7 @@ function creaCerchioGeoJSON(lat, lon, raggioMetri) {
     ]);
   }
 
-  // Restituisce l'oggetto nel formato standard GeoJSON richiesto da MapLibre
+  // oggetto nel formato standard GeoJSON richiesto da MapLibre
   return {
     type: 'FeatureCollection',
     features: [{
@@ -977,7 +986,7 @@ function creaCerchioGeoJSON(lat, lon, raggioMetri) {
   };
 }
 
-// Legge la colonna Geo_Point_2D del CSV (es. "33.2243, 35.4074") e la divide in lat e lon
+// colonna Geo_Point_2D del CSV divisa in lat e lon
 function estraiCoordinate(riga) {
   let geo = String(riga.getString('Geo_Point_2D') || '').trim();
   if (!geo) return null;
@@ -992,21 +1001,21 @@ function estraiCoordinate(riga) {
   return { lat: lat, lon: lon };
 }
 
-// Converte la superficie del sito (in ettari) nel raggio equivalente in metri
+// superficie del sito (in ettari) nel raggio in metri
 function calcolaRaggioDaArea(riga) {
   let ettari = parseFloat(String(riga.getString('Area_Hectares') || '').trim());
 
-  // Se l'area non è indicata nel CSV, usa un raggio predefinito di 15 km (15.000 m)
+  // se area non c'è --> raggio predefinito di 15 km (15.000 m)
   if (isNaN(ettari) || ettari <= 0) return 15000;
 
-  // 1 ettaro = 10.000 m² -> dalla formula Area = π * r² ricava r = √(Area / π)
+  // 1 ettaro = 10.000 m² -> dalla formula Area = π * r² si ottiene r = √(Area / π)
   let raggioMetri = Math.sqrt((ettari * 10000) / Math.PI);
 
-  // Limita il raggio tra 3 km e 250 km perché il cerchio resti sempre ben leggibile sulla mappa
+  // raggio limitato tra 3 km e 250 km
   return Math.min(250000, Math.max(3000, raggioMetri));
 }
 
-// Sceglie il livello di zoom in base all'estensione del sito così da inquadrarne anche il contesto geografico
+// livello di zoom in base all'estensione del sito
 function zoomDaCategoriaArea(riga, raggio) {
   let cat = String(riga.getString('Area_Size_Category') || '').trim().toLowerCase();
   if (cat === 'very large') return 3.5;
@@ -1014,7 +1023,7 @@ function zoomDaCategoriaArea(riga, raggio) {
   if (cat === 'medium')     return 4.8;
   if (cat === 'small')      return 5.4;
 
-  // Se la categoria non è presente, regola lo zoom in base al raggio calcolato
+  // se la categoria non c'è, regola lo zoom in base al raggio calcolato
   if (raggio > 120000) return 3.5;
   if (raggio > 40000)  return 4.2;
   return 5;
