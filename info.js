@@ -1,21 +1,17 @@
-// info.js — usa la navbar HTML di style.js (includere style.js prima di questo file)
+// info.js navbar HTML di style.js
 const LARGHEZZA_PAGINA = 7072;
 let altezzaPaginaCorrente = 16000 - 900;
 const SPAZIO_CAPOVERSI = 60;
 const SPAZIO_TRA_BOX = 460;
 const FONT_SIZE_TESTO = 120;
-// Spazio uniforme (come tra un box e il titolino della sezione successiva):
-// navbar -> titolo, titolo -> sottotitolo, sottotitolo -> titolino "01"
 const GAP_INTESTAZIONE = 242;
-const ASCENT_RATIO = 0.85; // distanza top glifo -> linea di base, in frazione del font size
-const Y_TITOLO = 380; // spazio libero sopra il titolo per il pulsante "Back to home" (~140 unità sotto il pulsante)
-// Titolo -> sottotitolo: stesso spazio visibile (~138) che c'è tra il titolino "01 · ..." e il primo box.
-// Il valore tiene conto dell'offset del font (misurato a schermo: 93 di modello ≈ 138 visibili).
+const ASCENT_RATIO = 0.85;
+const Y_TITOLO = 380; 
 const GAP_TITOLO_SOTTOTITOLO = 93;
 const Y_SOTTOTITOLO = Math.round(Y_TITOLO + 300 * ASCENT_RATIO + GAP_TITOLO_SOTTOTITOLO - 0.075 * 120);
 const Y_FINE_SOTTOTITOLO = Y_SOTTOTITOLO + 0.075 * 120 + 120 * ASCENT_RATIO + 120 * 1.15;
 const Y_TITOLINO_01 = Math.round(Y_FINE_SOTTOTITOLO + GAP_INTESTAZIONE - 0.075 * 180);
-const SHIFT_SU_CONTENUTO = 1971 - Y_TITOLINO_01; // di quanto salgono sezioni, titolini e icone
+const SHIFT_SU_CONTENUTO = 1971 - Y_TITOLINO_01; 
 const LEADING_TESTO = FONT_SIZE_TESTO * 1.15;
 
 const INFO_COLORI = {
@@ -103,10 +99,7 @@ const immaginiInfo = {};
 let s = 1;
 
 const mezzaInterlinea = (size) => size * 0.075;
-// Larghezza della barra di scorrimento verticale (0 se è sovrapposta o assente)
 const larghezzaScrollbar = () => Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-// Il canvas è stretto di due barre e spostato a destra di una: così il margine a sinistra
-// è uguale a quello a destra (barra inclusa) e la pagina sembra centrata
 const larghezzaPagina = () => (document.documentElement.clientWidth || windowWidth) - 2 * larghezzaScrollbar();
 const centraCanvas = () => {
   const c = drawingContext.canvas;
