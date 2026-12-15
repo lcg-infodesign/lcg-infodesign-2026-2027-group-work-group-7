@@ -1,7 +1,4 @@
-// busti.js — i busti del team, ricalcati dagli SVG (viewBox 220.6 × 373.79).
-// Ogni busto è una lista di forme, ogni forma una lista di contorni.
-// Un contorno parte da [x, y]; poi [x, y] è un tratto dritto,
-// [c1x, c1y, c2x, c2y, x, y] una curva di Bézier.
+
 
 const BUSTI = {
   Desi: [[[[66.7,315.9],[159,315.9],[159,329.8],[66.7,329.8]]],
