@@ -128,7 +128,7 @@ const STILE = {
 
     
   .top-links {
-      position: fixed;
+      position: absolute;
       top: 26px;
       right: 32px;
       z-index: 100;
@@ -175,7 +175,7 @@ const STILE = {
     }
     
 .top-left-link {
-      position: fixed;
+      position: absolute;
       top: 26px;
       left: 32px;
       z-index: 100;

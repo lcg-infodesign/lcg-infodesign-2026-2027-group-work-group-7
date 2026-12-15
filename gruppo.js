@@ -29,7 +29,7 @@ const L = {
   gapX: 36,       // la riga occupa tutta la larghezza tra i margini
   gapY: 120,      // usato solo se le card vanno su più righe
   top: 500,       // inizio della prima riga di card
-  bottom: 140     // spazio sotto l'ultima riga
+  bottom: 50     // spazio sotto l'ultima riga
 };
 
 // Riquadro di disegno degli SVG dei busti
