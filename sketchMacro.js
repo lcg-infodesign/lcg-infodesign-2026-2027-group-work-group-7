@@ -334,10 +334,10 @@ function disegnaScalaSinistra(xInizioTempio, yInizioColonne, larghezzaTempio, al
     let xBordoDestroTesto = xInizioLinea - gapTestoLinea;
 
     if (xBordoDestroTesto - larghezzaNumero >= 12) {
-      let colTratto = color(coloreTempioChiaro);
+      let colTratto = color(coloreTesto);
       colTratto.setAlpha(120); // leggera sullo sfondo per non disturbare le barre
 
-      let colTesto = color(coloreTempioChiaro);
+      let colTesto = color(coloreTesto);
       colTesto.setAlpha(235);
 
       for (let s = 0; s < steps.length; s++) {
