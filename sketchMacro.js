@@ -380,6 +380,13 @@ function disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio) {
 
     // Posizione verticale della linea e dei numeri degli anni sotto la base del tempio
     let yLinea = yFineBase + 46;
+
+    //Allinea il bottone per tornare alla intro con la linea del tempo
+    let btnIntro = document.querySelector('.bottom-left-link');
+    if (btnIntro) {
+      btnIntro.style.top = (yLinea - btnIntro.offsetHeight / 2) + 'px';
+    }
+
     let yNumeri = yLinea - 14;
 
     // Area sensibile allo scrolling più ampia
