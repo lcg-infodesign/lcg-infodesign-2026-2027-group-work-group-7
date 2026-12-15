@@ -154,8 +154,7 @@ const STILE = {
    
     .bottom-left-link {
       position: fixed;
-      bottom: 26px;
-      left: 32px;
+      left: 50px;
       z-index: 100;
     }
     .bottom-left-link a {
