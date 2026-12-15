@@ -239,7 +239,7 @@ function calcolaMisureSchermo() {
   let leftColonnaCause = largColonnaDati + gapInternoDestra;
 
   // Divisione verticale - foto e mappa hanno la stessa altezza
-  let topContenitore    = 24;
+  let topContenitore    = 26;   // come top di .top-links in style.js
   let margineFondoExtra = 44;
   let altGrezza         = Math.max(540, windowHeight - altezzaNavbar - topContenitore * 2 - margineFondoExtra);
   let gapSx             = 22;
