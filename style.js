@@ -239,22 +239,33 @@ const STILE = {
     }
 
     
-    #barra-ritorno { margin-bottom: 12px; }
+    #barra-ritorno {
+      display: flex;
+      margin-bottom: 12px;
+    }
 
+    /* Stesso aspetto di .top-links a */
     #btn-back-meso {
-      display: inline-block;
-      padding: 6px 14px;
-      border: 1px solid #324e70;
+      padding: 8px 18px;
+      border: 1.5px solid #324e70;
       border-radius: 999px;
-      color: rgb(178, 190, 206);
+      background-color: rgba(16, 21, 36, 0.82);
+      color: var(--testo);
       text-decoration: none;
+      font-family: 'Futura', sans-serif;
       font-size: 11px;
       letter-spacing: 0.06em;
+      transition: border-color 0.25s;
+    }
+
+    /* Interlinea fissa: la freccia non rende il pulsante più alto degli altri */
+    #btn-back-meso,
+    .pagina-micro .top-links a {
+      line-height: 13px;
     }
 
     #btn-back-meso:hover {
       border-color: var(--testo);
-      color: var(--testo);
     }
 
     /* Riga con freccia sinistra, titolo al centro e freccia destra */

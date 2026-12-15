@@ -1,4 +1,4 @@
-// gruppo.js — pagina Team: sei busti in griglia 3 × 2 (a scorrimento)
+// gruppo.js — pagina Team: sei busti su un'unica riga
 // Colori e font arrivano da style.js (STILE), i link in alto da team.html.
 // I busti sono disegnati in p5 dai tracciati in busti.js (BUSTI).
 // Le misure sono pensate su una larghezza di 1920, che si adatta alla finestra.
@@ -10,12 +10,12 @@ const INTRO = 'Six second-year Communication Design students at Politecnico di M
 // busto = nome in BUSTI (busti.js), null per lasciare la card vuota.
 // Il nome, se compilato, compare sotto il piedistallo.
 const MEMBRI = [
-  { busto: 'Desi', nome: '' },
-  { busto: 'Edo',  nome: '' },
-  { busto: 'Fede', nome: '' },
-  { busto: 'Gre',  nome: '' },
-  { busto: 'Ren',  nome: '' },
-  { busto: 'Sofi', nome: '' }
+  { busto: 'Desi', nome: 'Desiree Pesola' },
+  { busto: 'Edo',  nome: 'Edoardo Prizzon' },
+  { busto: 'Fede', nome: 'Federica Boni' },
+  { busto: 'Gre',  nome: 'Greta Cais' },
+  { busto: 'Ren',  nome: 'Renato Bianchi' },
+  { busto: 'Sofi', nome: 'Sofia Santioni' }
 ];
 
 // Misure della pagina (coordinate 1920 di larghezza)
@@ -23,10 +23,11 @@ const L = {
   w: 1920,        // larghezza di riferimento
   m: 72,          // margine laterale
   pad: 40,        // rientro di titolo e testo
-  cardW: 508,
-  cardH: 782,
-  gapX: 126,
-  gapY: 120,
+  col: 6,         // card per riga
+  cardW: 266,     // card = spazio (invisibile) riservato a ogni busto
+  cardH: 410,
+  gapX: 36,       // la riga occupa tutta la larghezza tra i margini
+  gapY: 120,      // usato solo se le card vanno su più righe
   top: 500,       // inizio della prima riga di card
   bottom: 140     // spazio sotto l'ultima riga
 };
@@ -34,12 +35,12 @@ const L = {
 // Riquadro di disegno degli SVG dei busti
 const BUSTO_W = 220.6;
 const BUSTO_H = 373.79;
-const SCALA_BUSTO = 0.85;   // 1 = il busto riempie l'altezza della card
+const SCALA_BUSTO = 1.15;   // 1 = il riquadro del busto è alto quanto la card
 
-const pageH = L.top + 2 * L.cardH + L.gapY + L.bottom;
+const RIGHE = Math.ceil(MEMBRI.length / L.col);
+const pageH = L.top + RIGHE * L.cardH + (RIGHE - 1) * L.gapY + L.bottom;
 let spacer;       // div vuoto che dà alla pagina l'altezza da scorrere
 let S = 1;        // scala: pixel dello schermo per ogni unità di L.w
-let sopra = -1;   // indice della card sotto il mouse, -1 se nessuna
 
 async function setup() {
   // barra di scorrimento sempre presente, così la larghezza utile non cambia
@@ -58,10 +59,7 @@ async function setup() {
   }
 
   aggiornaScala();
-  window.addEventListener('scroll', () => {
-    sopra = cardSottoMouse();
-    redraw();
-  });
+  window.addEventListener('scroll', () => redraw());
 }
 
 function draw() {
@@ -86,29 +84,12 @@ function windowResized() {
   redraw();
 }
 
-// Ridisegna solo quando cambia la card evidenziata
-function mouseMoved() {
-  const nuova = cardSottoMouse();
-  if (nuova === sopra) return;
-  sopra = nuova;
-  redraw();
-}
-
 // Angolo in alto a sinistra della card i, in coordinate della pagina
 function posizioneCard(i) {
   return {
-    x: L.m + (i % 3) * (L.cardW + L.gapX),
-    y: L.top + floor(i / 3) * (L.cardH + L.gapY)
+    x: L.m + (i % L.col) * (L.cardW + L.gapX),
+    y: L.top + floor(i / L.col) * (L.cardH + L.gapY)
   };
-}
-
-function cardSottoMouse() {
-  const mx = mouseX / S;
-  const my = (mouseY + window.scrollY) / S;
-  return MEMBRI.findIndex((_, i) => {
-    const { x, y } = posizioneCard(i);
-    return mx >= x && mx <= x + L.cardW && my >= y && my <= y + L.cardH;
-  });
 }
 
 // ---------- Disegno ----------
@@ -127,15 +108,6 @@ function drawIntro() {
 
 function drawMembro(i) {
   const { x, y } = posizioneCard(i);
-  noStroke();
-  fill(...STILE.colori.riquadro, 115);
-  rect(x, y, L.cardW, L.cardH);
-  if (i === sopra) {
-    noFill();
-    stileStroke('testo');
-    strokeWeight(3);
-    rect(x + 1.5, y + 1.5, L.cardW - 3, L.cardH - 3);
-  }
 
   // il busto è centrato nella card, alto SCALA_BUSTO volte la card
   const k = L.cardH * SCALA_BUSTO / BUSTO_H;
@@ -147,9 +119,9 @@ function drawMembro(i) {
   if (MEMBRI[i].nome) {
     noStroke();
     stileFill('testo');
-    stileFont('demi', 30);
+    stileFont('demi', 26);
     textAlign(CENTER, CENTER);
-    text(MEMBRI[i].nome, x + L.cardW / 2, by + 352 * k);
+    text(MEMBRI[i].nome, x + L.cardW / 2, by + 356 * k);
   }
 }
 
