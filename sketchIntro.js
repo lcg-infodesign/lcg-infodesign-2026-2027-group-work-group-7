@@ -1,9 +1,4 @@
-// =====================================================================
-// SKETCHINTRO.JS — Introduzione narrativa di "Fragile Pillars"
-// Richiede style.js incluso prima in index.html
-// =====================================================================
-
-// 1. COLORI (presi da STILE in style.js)
+// COLORI (presi da STILE)
 let coloreSfondo       = STILE.colori.sfondo;
 let coloreTempioChiaro = STILE.colori.tempio;
 let coloreTesto        = STILE.colori.testo;
@@ -13,7 +8,7 @@ let colNaturali  = STILE.colori.naturale;
 let colMisti     = STILE.colori.misto;
 let colPericolo  = STILE.colori.pericolo;
 
-// 2. DATI DEL CSV
+// DATI DEL CSV
 let datiSitoUnesco;
 let totaleSiti   = 0;
 let totCulturali = 0;
@@ -21,18 +16,16 @@ let totNaturali  = 0;
 let totMisti     = 0;
 let totPericolo  = 0;
 
-// 3. POSIZIONE DELLO SCROLL (va da 0.0 a 4.0, una unità per ogni tappa)
+// POSIZIONE DELLO SCROLL (va da 0.0 a 4.0, una unità per ogni tappa)
 let scrollObiettivo = 0; // punto in cui vogliamo arrivare con la rotellina/frecce
-let scrollAttuale   = 0; // posizione visiva che insegue dolcemente scrollObiettivo
+let scrollAttuale   = 0; // posizione visiva che rende lo scroll fluido
 
-// 4. PULSANTI INTERATTIVI
+// PULSANTI 
 let btnSkip   = { x: 0, y: 0, w: 145, h: 36 };
 let btnScopri = { x: 0, y: 0, w: 195, h: 42, visibile: false };
 
 
-// =====================================================================
 // SETUP: CARICA FONT E CONTA I DATI DAL FILE CSV
-// =====================================================================
 async function setup() {
   createCanvas(windowWidth, windowHeight);
 
@@ -65,16 +58,14 @@ function windowResized() {
 }
 
 
-// =====================================================================
-// DRAW: REGIA DELLE 5 TAPPE IN BASE A "scrollAttuale"
-// =====================================================================
+// REGIA DELLE 5 TAPPE 
 function draw() {
   background(coloreSfondo);
 
   // Ad ogni fotogramma avvicino scrollAttuale del 5% verso scrollObiettivo (movimento fluido e lento)
   scrollAttuale = scrollAttuale + (scrollObiettivo - scrollAttuale) * 0.05;
 
-  // All'inizio di ogni fotogramma il pulsante finale parte nascosto
+  // pulsante finale parte nascosto
   btnScopri.visibile = false;
 
   // Bagliore rosso sullo sfondo: entra durante l'ingresso della tappa 3 (tra 2.35 e 2.85)
@@ -151,10 +142,7 @@ function draw() {
   stilePulsante(btnSkip.x, btnSkip.y, btnSkip.w, btnSkip.h, "SKIP INTRO  →", sopraSkip, 255);
 }
 
-
-// =====================================================================
-// ATMOSFERA ROSSA PROGRESSIVA SULLO SFONDO (6 CERCHI CONCENTRICI)
-// =====================================================================
+// ATMOSFERA ROSSA PROGRESSIVA SULLO SFONDO 
 function disegnaAtmosfera(intensitaRosso) {
   push();
     noStroke();
@@ -170,9 +158,7 @@ function disegnaAtmosfera(intensitaRosso) {
 }
 
 
-// =====================================================================
-// TAPPA 0: TEMPIO SULLO SFONDO + TITOLO "FRAGILE PILLARS"
-// =====================================================================
+// TAPPA 0: TEMPIO SULLO SFONDO + TITOLO 
 function disegnaTappa0(alpha) {
   push();
     // Calcolo la larghezza del tempio mantenendo le proporzioni 1300:800
@@ -182,7 +168,7 @@ function disegnaTappa0(alpha) {
     let xTempio         = (width - larghezzaTempio) / 2;
     let yTempio         = (height - altezzaTempio) / 2;
 
-    // Disegno il tempio usando la funzione condivisa in style.js
+    // Disegno il tempio usando la funzione condivisa in style
     let coloreTempio = lerpColor(color(coloreSfondo), color(coloreTempioChiaro), 0.45);
     stileTempio(xTempio, yTempio, larghezzaTempio, {
       colore: coloreTempio,
@@ -203,10 +189,7 @@ function disegnaTappa0(alpha) {
   pop();
 }
 
-
-// =====================================================================
-// TAPPA 1: PRIMA FRASE INTRODUTTIVA CENTRATA
-// =====================================================================
+// TAPPA 1: PRIMA FRASE INTRODUTTIVA 
 function disegnaTappa1(alpha, animazione) {
   let righe = [
     "The UNESCO World Heritage List safeguards",
@@ -218,9 +201,7 @@ function disegnaTappa1(alpha, animazione) {
 }
 
 
-// =====================================================================
-// TAPPA 2: NUMERO TOTALE + BARRA ORIZZONTALE DELLE 3 CATEGORIE
-// =====================================================================
+// TAPPA 2: GRAFICO 3 CATEGORIE
 function disegnaTappa2(alpha, animazione) {
   if (totaleSiti === 0) return;
 
@@ -303,9 +284,7 @@ function disegnaTappa2(alpha, animazione) {
 }
 
 
-// =====================================================================
-// TAPPA 3: COLONNA CON I SITI IN PERICOLO (58 SU 1273)
-// =====================================================================
+// TAPPA 3: COLONNA CON I SITI IN PERICOLO
 function disegnaTappa3(alpha, animazione) {
   if (totaleSiti === 0) return;
 
@@ -314,7 +293,7 @@ function disegnaTappa3(alpha, animazione) {
   let larghezzaCol   = altezzaColonna * 0.34;
   let metriche       = stileMetricheColonna(larghezzaCol, altezzaColonna);
 
-  // Posizione orizzontale della colonna leggermente a sinistra del centro
+  // Posizione orizzontale della colonna 
   let xColonna     = width * 0.45;
   let yCimaColonna = yCentro - altezzaColonna / 2;
 
@@ -328,7 +307,7 @@ function disegnaTappa3(alpha, animazione) {
   let colRosso = color(colPericolo);
   colRosso.setAlpha(alpha);
 
-  // Disegno la colonna usando la funzione condivisa in style.js
+  // Disegno la colonna usando la funzione condivisa in style
   push();
     translate(xColonna, yCimaColonna);
     stileColonna(larghezzaCol, altezzaColonna, {
@@ -371,7 +350,7 @@ function disegnaTappa3(alpha, animazione) {
     stileFont('book', 15);
     text(sitiSicuri + " sites out of " + totaleSiti, xTestoSinistra, yLineaAlta + 11);
 
-    // Linea inferiore + numero grande e testo dei siti IN PERICOLO
+    // Linea inferiore + numero e testo dei siti IN PERICOLO
     stroke(stileColore('pericoloLeggibile', alpha));
     line(xLineaSinistra, yLineaBassa, xLineaDestra, yLineaBassa);
 
@@ -386,7 +365,7 @@ function disegnaTappa3(alpha, animazione) {
     text("SITES IN DANGER (" + percPericolo + "%)", xTestoSinistra, yLineaBassa + 5);
   pop();
 
-  // Frase esplicativa a destra della colonna
+  // Frase a destra della colonna
   let xTestoDestra = xColonna + larghezzaCol * 0.75;
   let righe = [
     "In percentage terms, sites in danger",
@@ -397,9 +376,7 @@ function disegnaTappa3(alpha, animazione) {
 }
 
 
-// =====================================================================
-// TAPPA 4 (FINALE): FRASE CONCLUSIVA + PULSANTE "EXPLORE MORE"
-// =====================================================================
+// TAPPA 4 (FINALE): FRASE CONCLUSIVA + PULSANTE 
 function disegnaTappa4(alpha, animazione) {
   let righe = [
     "Yet it is vital to shed light on this number,",
@@ -420,9 +397,7 @@ function disegnaTappa4(alpha, animazione) {
 }
 
 
-// =====================================================================
-// FUNZIONE DI SUPPORTO: TESTO CHE SI SCRIVE LETTERA PER LETTERA
-// =====================================================================
+// ANIMAZIONE TESTO
 function disegnaRigheTesto(righe, x, yCentro, alpha, allineamento, animazione) {
   push();
     let dimensioneTesto = 22;
@@ -456,9 +431,8 @@ function disegnaRigheTesto(righe, x, yCentro, alpha, allineamento, animazione) {
 }
 
 
-// =====================================================================
+
 // INTERAZIONI: ROTELLINA DEL MOUSE, FRECCE TASTIERA E CLICK
-// =====================================================================
 function mouseWheel(event) {
   scrollObiettivo = scrollObiettivo + event.delta * 0.0008;
 
@@ -467,17 +441,6 @@ function mouseWheel(event) {
   if (scrollObiettivo > 4) scrollObiettivo = 4;
 
   return false;
-}
-
-function keyPressed() {
-  if (keyCode === DOWN_ARROW) {
-    scrollObiettivo = scrollObiettivo + 0.4;
-  } else if (keyCode === UP_ARROW) {
-    scrollObiettivo = scrollObiettivo - 0.4;
-  }
-
-  if (scrollObiettivo < 0) scrollObiettivo = 0;
-  if (scrollObiettivo > 4) scrollObiettivo = 4;
 }
 
 function mousePressed() {
