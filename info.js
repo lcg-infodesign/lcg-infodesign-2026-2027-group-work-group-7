@@ -1,6 +1,6 @@
 // info.js — usa la navbar HTML di style.js (includere style.js prima di questo file)
 const LARGHEZZA_PAGINA = 7072;
-let altezzaPaginaCorrente = 16000 - (1971 - 1207);
+let altezzaPaginaCorrente = 16000 - 900;
 const SPAZIO_CAPOVERSI = 60;
 const SPAZIO_TRA_BOX = 460;
 const FONT_SIZE_TESTO = 120;
@@ -8,8 +8,11 @@ const FONT_SIZE_TESTO = 120;
 // navbar -> titolo, titolo -> sottotitolo, sottotitolo -> titolino "01"
 const GAP_INTESTAZIONE = 242;
 const ASCENT_RATIO = 0.85; // distanza top glifo -> linea di base, in frazione del font size
-const Y_TITOLO = GAP_INTESTAZIONE;
-const Y_SOTTOTITOLO = Math.round(Y_TITOLO + 300 * ASCENT_RATIO + GAP_INTESTAZIONE - 0.075 * 120);
+const Y_TITOLO = 380; // spazio libero sopra il titolo per il pulsante "Back to home" (~140 unità sotto il pulsante)
+// Titolo -> sottotitolo: stesso spazio visibile (~138) che c'è tra il titolino "01 · ..." e il primo box.
+// Il valore tiene conto dell'offset del font (misurato a schermo: 93 di modello ≈ 138 visibili).
+const GAP_TITOLO_SOTTOTITOLO = 93;
+const Y_SOTTOTITOLO = Math.round(Y_TITOLO + 300 * ASCENT_RATIO + GAP_TITOLO_SOTTOTITOLO - 0.075 * 120);
 const Y_FINE_SOTTOTITOLO = Y_SOTTOTITOLO + 0.075 * 120 + 120 * ASCENT_RATIO + 120 * 1.15;
 const Y_TITOLINO_01 = Math.round(Y_FINE_SOTTOTITOLO + GAP_INTESTAZIONE - 0.075 * 180);
 const SHIFT_SU_CONTENUTO = 1971 - Y_TITOLINO_01; // di quanto salgono sezioni, titolini e icone
@@ -23,7 +26,7 @@ const INFO_COLORI = {
 };
 
 const RIQUADRI_BASE = [
-  { x: 200,  y: 2256,  w: 4428, padX: 139, padTop: 105, padBottom: 120 },
+  { x: 111,  y: 2256,  w: 4517, padX: 139, padTop: 105, padBottom: 120 },
   { x: 2672, y: 4285,  w: 4289, padX: 139, padTop: 106, padBottom: 125 },
   { x: 111,  y: 6289,  w: 4517, padX: 139, padTop: 110, padBottom: 125 },
   { x: 2672, y: 10233, w: 4289, padX: 139, padTop: 110, padBottom: 125 },
@@ -42,7 +45,7 @@ const ICONE_BASE = [
 ];
 
 const TITOLETTI_BASE = [
-  { testo: '01 · THE PROJECT & WHY IT MATTERS', x: 368,  y: 1971,  size: 180, sezioneIndex: 0 },
+  { testo: '01 · THE PROJECT & WHY IT MATTERS', x: 200,  y: 1971,  size: 180, sezioneIndex: 0 },
   { testo: '02 · DATA & METHODOLOGY',           x: 2811, y: 3981,  size: 180, sezioneIndex: 1 },
   { testo: 'Threat Classification and Severity Calculation', x: 200, y: 6057, size: 150, sezioneIndex: 2 },
   { testo: '03 · READING GUIDE',                x: 2810, y: 9983,  size: 180, sezioneIndex: 3 },
@@ -100,7 +103,16 @@ const immaginiInfo = {};
 let s = 1;
 
 const mezzaInterlinea = (size) => size * 0.075;
-const larghezzaPagina = () => document.documentElement.clientWidth || windowWidth;
+// Larghezza della barra di scorrimento verticale (0 se è sovrapposta o assente)
+const larghezzaScrollbar = () => Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+// Il canvas è stretto di due barre e spostato a destra di una: così il margine a sinistra
+// è uguale a quello a destra (barra inclusa) e la pagina sembra centrata
+const larghezzaPagina = () => (document.documentElement.clientWidth || windowWidth) - 2 * larghezzaScrollbar();
+const centraCanvas = () => {
+  const c = drawingContext.canvas;
+  c.style.display = 'block';
+  c.style.marginLeft = larghezzaScrollbar() + 'px';
+};
 const aggiornaScala = () => { s = width / LARGHEZZA_PAGINA; };
 const offsetNavVirtuale = () => (typeof stileAltezzaNav === 'function' ? stileAltezzaNav() : 0) / (s || 1);
 const fontTesto = () => STILE?.font?.book || 'Futura';
@@ -395,6 +407,7 @@ function aggiornaDimensioniCanvas() {
   const w = larghezzaPagina();
   const hNav = typeof stileAltezzaNav === 'function' ? stileAltezzaNav() : 0;
   resizeCanvas(w, altezzaPaginaCorrente * w / LARGHEZZA_PAGINA + hNav);
+  centraCanvas();
   aggiornaScala();
 }
 
