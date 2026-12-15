@@ -127,26 +127,77 @@ const STILE = {
     img { object-fit: cover; }
 
     
-    .navbar {
-      background-color: var(--nav);
+  .top-links {
+      position: fixed;
+      top: 26px;
+      right: 32px;
+      z-index: 100;
       display: flex;
-      align-items: center;
-      padding: 0 20px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      gap: 10px;
     }
-    .navbar a {
-      color: var(--nav-testo);
+    .top-links a {
+      padding: 8px 18px;
+      border: 1.5px solid #324e70;
+      border-radius: 999px;
+      background-color: rgba(16, 21, 36, 0.82);
+      color: var(--testo);
       text-decoration: none;
-      padding: ${STILE.nav.padding};
-      font-weight: bold;
-      transition: background-color 0.3s, color 0.3s;
+      font-family: 'Futura', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      transition: border-color 0.25s;
     }
-    .navbar a:hover  { color: var(--testo); }
-    .navbar a.attivo { color: var(--testo); }
-    .navbar a.destra { margin-left: auto; }
-
+    .top-links a:hover,
+    .top-links a.attivo {
+      border-color: var(--testo);
+    }
    
+    .bottom-left-link {
+      position: fixed;
+      bottom: 26px;
+      left: 32px;
+      z-index: 100;
+    }
+    .bottom-left-link a {
+      display: inline-block;
+      padding: 8px 18px;
+      border: 1.5px solid #324e70;
+      border-radius: 999px;
+      background-color: rgba(16, 21, 36, 0.82);
+      color: var(--testo);
+      text-decoration: none;
+      font-family: 'Futura', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      transition: border-color 0.25s;
+    }
+    .bottom-left-link a:hover {
+      border-color: var(--testo);
+    }
     
+.top-left-link {
+      position: fixed;
+      top: 26px;
+      left: 32px;
+      z-index: 100;
+    }
+    .top-left-link a {
+      display: inline-block;
+      padding: 8px 18px;
+      border: 1.5px solid #324e70;
+      border-radius: 999px;
+      background-color: rgba(16, 21, 36, 0.82);
+      color: var(--testo);
+      text-decoration: none;
+      font-family: 'Futura', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      transition: border-color 0.25s;
+    }
+    .top-left-link a:hover {
+      border-color: var(--testo);
+    }
+
     .pagina-micro body {
       overflow: hidden;
       background-color: var(--sfondo);
@@ -318,8 +369,8 @@ const STILE = {
   document.head.appendChild(tag);
 
   
-  document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.navbar a').forEach(function (a) {
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.top-links a').forEach(function (a) {
       if (a.getAttribute('href') === file) a.classList.add('attivo');
     });
   });
