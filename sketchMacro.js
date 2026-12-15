@@ -31,15 +31,15 @@
       let annoMinimo = 1978;
       let annoMassimo = 2026;
       let annoSelezionato = 2026;
-      let scrollTimeline = 0; // posizione continua per scorrere i numeri degli anni
-      let trascinandoTimeline = false;
-      let ultimoMouseXTimeline = 0;
-      let righeDataset = [];
-      let timelineBounds = null;
+      let posizioneScrollTimeline = 0; // posizione di scorrimento lungo l'array "anniDisponibili"
+      let staiTrascinandoTimeline = false; // Distingue il trascinamento attivo dal "rilascio"
+      let ultimoMouseXTimeline = 0; // Di quanto e in che direzione si è spostato il cursore
+      let righeDataset = []; // Memorizza i dati del dataset in un array
+      let areaSensibileTimeline = null; // Memorizza le coordinate della timeline per l'interazione del mouse
 
     // variabili per interazione colonne
-      let areaHover = -1;
-      let tooltipInfo = null;
+      let areaHover = -1; // Vale -1 quando il mouse non è su nessuna colonna
+      let tooltipInfo = null; // Contiene i dati della singola barra su cui passa il mouse, se non è null disegna la finestra di dettaglio
 
     let datiMacro = [
         { code: 'EUR', label: 'EUROPE',           culturali: 0, naturali: 0, misti: 0, culturaliPericolo: 0, naturaliPericolo: 0, mistiPericolo: 0 },
@@ -78,7 +78,7 @@ function aggiornaCentraggioTempio() {
 // SETUP
 async function setup() {
   let canvas = createCanvas(windowWidth, calcolaAltezzaDisponibile());
-  canvas.style('display', 'block');
+  canvas.style('display', 'block');;
   aggiornaCentraggioTempio();
   datiSitoUnesco = await loadTable('assets/dataset.csv', ',', 'header');
 
@@ -90,49 +90,70 @@ async function setup() {
   fontFuturaLight = await loadFont(STILE.fileFont.light);
   fontUrbanic = await loadFont(STILE.fileFont.urbanic);
 
-  righeDataset = [];
-  let anniTrovati = new Set();
+  // Pulisce le righe del CSV e raccoglie gli anni
+  righeDataset = []; // Svuota l'array prima di riempirlo con i dati puliti del CSV
+  anniDisponibili = []; // Svuota l'array prima di riempirlo con gli anni trovati nel CSV
 
+  // Creo un ciclo per ripetere tutte le righe del dataset e raccogliere i dati necessari
   for (let r = 0; r < datiSitoUnesco.getRowCount(); r++) {
-    let codiceArea = (datiSitoUnesco.getString(r, 'Region_Code') || '').trim();
-    let categoria = (datiSitoUnesco.getString(r, 'Category') || '').trim();
-    let dangerRaw = datiSitoUnesco.getString(r, 'Danger');
-    let inPericolo = dangerRaw && dangerRaw.trim().toUpperCase() === 'TRUE';
+    // prende dal dataset la riga r e la colonna Region_Code, Category, Danger e Year_Inscription
+    let macroArea = datiSitoUnesco.getString(r, 'Region_Code');
+    let categoria = datiSitoUnesco.getString(r, 'Category');
 
-    let annoRaw = datiSitoUnesco.getString(r, 'Year_Inscription');
-    let annoNum = parseInt(String(annoRaw || '').trim(), 10);
-    let annoVal = Number.isNaN(annoNum) ? null : annoNum;
+    let pericoloTesto = datiSitoUnesco.getString(r, 'Danger'); // Valore della colonna Danger letto come testo (stringa), prima di trasformarlo in un valore vero/falso (inPericolo)
+    let inPericolo = (pericoloTesto === 'TRUE');
 
-    if (annoVal !== null) {
-      anniTrovati.add(annoVal);
+    let anno = datiSitoUnesco.getNum(r, 'Year_Inscription');
+    // Aggiunge l'anno alla lista solo in alcuni casi
+    // Prima controlla che sia valido, ossia maggire di 0
+    if (anno > 0) {
+    let annoGiaPresente = false;
+      // Se l'anno è già presente nell'array non lo aggiunge di nuovo
+      for (let i = 0; i < anniDisponibili.length; i++) {
+        if (anniDisponibili[i] === anno) {
+          annoGiaPresente = true; 
+        }
+      }
+      // Se non c'era ancora, lo aggiunge alla fine dell'array
+      if (!annoGiaPresente) {
+        anniDisponibili[anniDisponibili.length] = anno;
+      }
     }
 
+    // Aggiunge l'anno all'array "anniDisponibili" 
     righeDataset.push({
-      codiceArea,
+      macroArea,
       categoria,
       inPericolo,
-      anno: annoVal
+      anno
     });
   }
 
-  if (anniTrovati.size > 0) {
-    anniDisponibili = Array.from(anniTrovati).sort((a, b) => a - b);
-    annoMinimo = anniDisponibili[0];
-    annoMassimo = anniDisponibili[anniDisponibili.length - 1];
-    annoSelezionato = annoMassimo;
-    scrollTimeline = anniDisponibili.length - 1;
-  } else {
-    anniDisponibili = [2026];
-    annoMinimo = 2026;
-    annoMassimo = 2026;
-    annoSelezionato = 2026;
-    scrollTimeline = 0;
+  // Crea un ciclo che scorre l'array "anniDisponibili" e ordina gli anni in ordine crescente
+  // i e j sono indici dell'array anniDisponibili non gli anni stessi
+  for (let i = 0; i < anniDisponibili.length; i++) {
+    // Confronta l'anno corrente (i) con l'anno successivo (j)
+    for (let j = i + 1; j < anniDisponibili.length; j++) {
+      // se l'anno corrente è maggiore dell'anno successivo, scambia i due valori per metterli in ordine crescente
+      if (anniDisponibili[i] > anniDisponibili[j]) {
+        [anniDisponibili[i], anniDisponibili[j]] = [anniDisponibili[j], anniDisponibili[i]];
+      }
+    }
   }
 
+  annoMinimo = anniDisponibili[0];
+  annoMassimo = anniDisponibili[anniDisponibili.length - 1];
+  annoSelezionato = annoMassimo; // l'anno selezionato di default è l'anno massimo disponibile nel dataset
+  posizioneScrollTimeline = anniDisponibili.length - 1; // inizializza la posizione della timeline sull'anno massimo disponibile
+
+  // Ricalcola i dati da mostrare sullo schermo in base all'anno selezionato (inizialmente l'anno massimo disponibile nel dataset)
   aggiornaDatiPerAnno(annoSelezionato);
 }
 
-function aggiornaDatiPerAnno(annoLimite) {
+// DATI MOSTRATI CON LA LINEA DEL TEMPO
+// Ricalcola i dati da mostrare sullo schermo in base all'anno selezionato (inizialmente l'anno massimo disponibile nel dataset)
+function aggiornaDatiPerAnno(annoSelezionato) {
+  // Inizializza i conteggi a zero per ogni macro area così se cambio anno indietro non somma i valori ma li ricalcola da zero
   for (let i = 0; i < datiMacro.length; i++) {
     datiMacro[i].culturali = 0;
     datiMacro[i].naturali = 0;
@@ -142,21 +163,24 @@ function aggiornaDatiPerAnno(annoLimite) {
     datiMacro[i].mistiPericolo = 0;
   }
 
+  // Ciclo che scorre tutte le righe del dataset e aggiorna i conteggi per ogni macro area in base all'anno selezionato
   for (let r = 0; r < righeDataset.length; r++) {
-    let item = righeDataset[r];
-    if (item.anno !== null && item.anno > annoLimite) continue;
+    let elementoattuale = righeDataset[r];
+    // Se l'anno del sito è maggiore dell'anno selezionato, salta questa iterazione e passa al prossimo sito
+    if (elementoattuale.anno > annoSelezionato) continue;
 
+    // Ciclo che serve ad abbinare ogni singolo sito alla sua macro-area dentro datiMacro per sommarlo al totale giusto
     for (let i = 0; i < datiMacro.length; i++) {
-      if (datiMacro[i].code === item.codiceArea) {
-        if (item.categoria === 'Cultural') {
+      if (datiMacro[i].code === elementoattuale.macroArea) {
+        if (elementoattuale.categoria === 'Cultural') {
           datiMacro[i].culturali++;
-          if (item.inPericolo) datiMacro[i].culturaliPericolo++;
-        } else if (item.categoria === 'Natural') {
+          if (elementoattuale.inPericolo) datiMacro[i].culturaliPericolo++;
+        } else if (elementoattuale.categoria === 'Natural') {
           datiMacro[i].naturali++;
-          if (item.inPericolo) datiMacro[i].naturaliPericolo++;
-        } else if (item.categoria === 'Mixed') {
+          if (elementoattuale.inPericolo) datiMacro[i].naturaliPericolo++;
+        } else if (elementoattuale.categoria === 'Mixed') {
           datiMacro[i].misti++;
-          if (item.inPericolo) datiMacro[i].mistiPericolo++;
+          if (elementoattuale.inPericolo) datiMacro[i].mistiPericolo++;
         }
       }
     }
@@ -221,7 +245,7 @@ function draw() {
   // Linea del tempo in basso sotto la base del tempio
   disegnaTimelineBasso(xInizioTempio, t.yFineBase, larghezzaTempio);
 
-  // Finestre dei valori al passaggio del mouse sulle barre
+  // Finestra dei dettagli al passaggio del mouse sulle barre
   if (tooltipInfo !== null) {
     disegnaTooltip(tooltipInfo);
   }
@@ -256,7 +280,7 @@ function disegnaTesti() {
 
     // 4. Legenda categorie + siti in pericolo sotto il sottotitolo
     let yLegenda = yTitolo + 100;
-    let dimensioneSwatch = 9; // quadratino/pallino colore
+    let dimensioneSwatch = 9; // quadratino colore
     let raggioAngolo = 2;
     let spaziaturaTesto = 7; 
 
@@ -307,70 +331,89 @@ function disegnaTesti() {
   pop();
 }
 
-// SCALA QUANTITÀ A SINISTRA DEL TEMPIO 
-function disegnaScalaSinistra(xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, larghezzaColonna) {
+// SCALA VALORI A SINISTRA DEL TEMPIO 
+function disegnaScalaSinistra (xInizioTempio, yInizioColonne, larghezzaTempio, altezzaColonne, yInizioBase, larghezzaColonna) {
   push();
-    let valoreMax = 450;
-    let steps = [50, 100, 200, 300, 400, 450];
+  // Se la finestra è più stretta di 1150px, nasconde la scala dei valori
+  // così si evita che si vedano troppo le linee inutilmente
+    if (windowWidth < 1150) {
+      pop();
+      // return = se la finestra è più stretta di 1150px, salta tutto il resto della funzione
+      return;
+    }
 
-    // Stesse proporzioni di stileColonna (da style.js) per allineare perfettamente gli step alle barre
-    let colW = larghezzaColonna || larghezzaTempio * (175 / 1300);
-    let m = stileMetricheColonna(colW, yInizioBase - yInizioColonne);
+  // Valore massimo di riferimento della scala e tacche orizzontali
+    let valoreMax = 500;
+    let steps = [25, 50, 75, 100, 200, 300, 400];
 
-    let altezzaMaxBarre = m.altezzaFusto;
-    let yZeroSchermo = yInizioColonne + m.yBotFusto + 1;
+    // Ora dobbiamo chiedere a style.js dov'è esattamente la base del fusto delle colonne per allineare le linee orizzontali alle barre
+    // m = oggetto con le misure della colonna che restituisce stileMetricheColonna da style.js
+    // () = i parametri sono i dati in ingresso che stileMetricheColonna usa per calcolare le quote interne della colonna (larghezza e altezza disponibili)
+    let m = stileMetricheColonna (larghezzaColonna, yInizioBase - yInizioColonne);
 
-    textFont(fontFuturaLight);
-    textSize(max(11, larghezzaTempio * 0.012));
-    textAlign(RIGHT, CENTER);
+    // m. = proprietà che sono restituite da stileMetricheColonna
+    let yBaseBarre = yInizioColonne + m.yBottomFusto; 
 
-    let larghezzaNumero = textWidth('500');
-    let sporgenzaSinistra = max(24, larghezzaTempio * 0.035);
-    let gapTestoLinea = 8;
+    // La linea parte 20px prima del tempio
+    let xInizioLinea = xInizioTempio - 20;
+    // La linea finisce 20px dopo il tempio
+    let xFineLinea = xInizioTempio + larghezzaTempio + 20 ;
+    // Distanza tra il testo e la linea 
+    let xDistanzaTestoLinea = xInizioLinea - 10;
+    
+    // Ciclo che prende un valore alla volta dall'array "steps"
+    for (let val of steps) {
+        // Converte il valore numerico val nella corrispondente altezza in pixel lungo il fusto della colonna
+        let yStep = yBaseBarre - map(val, 0, valoreMax, 0, m.altezzaFusto);
+    
+      // La linea parte poco prima del tempio e arriva fino al suo bordo destro
+      let xInizioLinea = xInizioTempio - sporgenzaSinistra;
+      let xFineLinea = xInizioTempio + larghezzaTempio;
+      let xBordoDestroTesto = xInizioLinea - gapTestoLinea;
 
-    // La linea parte poco prima del tempio e arriva fino al suo bordo destro
-    let xInizioLinea = xInizioTempio - sporgenzaSinistra;
-    let xFineLinea = xInizioTempio + larghezzaTempio;
-    let xBordoDestroTesto = xInizioLinea - gapTestoLinea;
+      if (xBordoDestroTesto - larghezzaNumero >= 12) {
+        let colTratto = color(coloreTesto);
+        colTratto.setAlpha(120); // leggera sullo sfondo per non disturbare le barre
 
-    if (xBordoDestroTesto - larghezzaNumero >= 12) {
-      let colTratto = color(coloreTesto);
-      colTratto.setAlpha(120); // leggera sullo sfondo per non disturbare le barre
+        let colTesto = color(coloreTesto);
+        colTesto.setAlpha(235);
 
-      let colTesto = color(coloreTesto);
-      colTesto.setAlpha(235);
-
-      for (let s = 0; s < steps.length; s++) {
-        let val = steps[s];
-        let hStep = map(val, 0, valoreMax, 0, altezzaMaxBarre);
-        let yStep = yZeroSchermo - hStep;
+        for (let s = 0; s < steps.length; s++) {
+          let val = steps[s];
+          let hStep = map(val, 0, valoreMax, 0, altezzaMaxBarre);
+          let yStep = yZeroSchermo - hStep;
 
         // Linea orizzontale su tutta la larghezza del tempio
-        stroke(colTratto);
-        strokeWeight(1);
-        line(xInizioLinea, yStep, xFineLinea, yStep);
+          stileStroke('suggerimento');
+          strokeWeight(1);
+          line(xInizioLinea, yStep, xFineLinea, yStep);
 
         // Numero a sinistra in Futura Light
-        noStroke();
-        fill(colTesto);
-        text(val, xBordoDestroTesto, yStep - 1);
+          textFont(fontFuturaLight);
+          textSize (12);
+          textAlign(RIGHT, CENTER);
+          noStroke();
+          stileFill('suggerimento');
+          text(val, xDistanzaTestoLinea, yStep);
+        }
       }
     }
   pop();
 }
+
 // Variabile di appoggio per rendere lo scorrimento fluido (bersaglio verso cui tende scrollTimeline)
 let targetScrollTimeline = null;
 
 function disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio) {
   push();
-    timelineBounds = null;
 
-    // Se non ci sono anni caricati dal dataset, non disegniamo nulla
-    if (!anniDisponibili || anniDisponibili.length === 0) {
-      pop();
-      return;
-    }
-    let maxIndice = anniDisponibili.length - 1;
+  if (anniDisponibili.length === 0) {
+    pop();
+    return;
+  }
+
+  areaSensibileTimeline = null;
+  let maxIndice = anniDisponibili.length - 1;
 
     // Allineiamo la larghezza della timeline alla scala a sinistra fino al bordo destro del tempio
     let xSinistra = xInizioTempio;
@@ -389,165 +432,117 @@ function disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio) {
 
     let yNumeri = yLinea - 14;
 
-    // Area sensibile allo scrolling più ampia
-    let margineOrizzontaleScroll = 50;
-    let margineSopraScroll = 50;
-    let margineSottoScroll = 50;
+  // Area sensibile allo scrolling più ampia
+  let seiSopraTimeline =
+    mouseX >= xSinistra - 50 &&
+    mouseX <= xDestra + 50 &&
+    mouseY >= yNumeri - 50 &&
+    mouseY <= yLinea + 50;
 
-    let sopraTimeline =
-      mouseX >= xSinistra - margineOrizzontaleScroll &&
-      mouseX <= xDestra + margineOrizzontaleScroll &&
-      mouseY >= yNumeri - margineSopraScroll &&
-      mouseY <= yLinea + margineSottoScroll;
+  // Salviamo le misure per usarle negli eventi del mouse
+  areaSensibileTimeline = {
+    xSinistra,
+    xDestra,
+    yNumeri,
+    yLinea,
+    seiSopraTimeline,
+  };
 
-    // Salviamo le misure per usarle negli eventi del mouse
-    timelineBounds = {
-      xSinistra,
-      xDestra,
-      yNumeri,
-      yLinea,
-      sopraTimeline
-    };
+  // Inizializziamo il valore bersaglio la prima volta
+  // Allineiamo il bersaglio alla posizione attuale
+  if (targetScrollTimeline === null) {
+    targetScrollTimeline = posizioneScrollTimeline;
+  }
 
-    // Inizializziamo il valore bersaglio la prima volta
-    if (targetScrollTimeline === null) {
-      targetScrollTimeline = scrollTimeline;
-    }
-    targetScrollTimeline = constrain(targetScrollTimeline, 0, maxIndice);
+  // Se NON stai trascinando con il mouse, agganciamo al numero d'anno intero più vicino
+  if (!staiTrascinandoTimeline) {
+    targetScrollTimeline = constrain(round(targetScrollTimeline), 0, maxIndice); // round = arrotonda al numero intero più vicino
+  }
 
-    // Se NON stai trascinando con il mouse, agganciamo dolcemente al numero d'anno intero più vicino
-    if (!trascinandoTimeline && maxIndice > 0) {
-      let annoPiùVicino = round(targetScrollTimeline);
-      targetScrollTimeline = lerp(targetScrollTimeline, annoPiùVicino, 0.14);
-    }
+  // Facciamo avanzare scrollTimeline verso targetScrollTimeline per un movimento morbido
+  // lerp = interpolazione lineare di 0.10 tra due valori (posizioneScrollTimeline e targetScrollTimeline)
+  posizioneScrollTimeline = lerp(posizioneScrollTimeline, targetScrollTimeline, 0.10);
 
-    // Facciamo avanzare scrollTimeline verso targetScrollTimeline per un movimento morbido
-    scrollTimeline = lerp(scrollTimeline, targetScrollTimeline, 0.28);
-    if (abs(scrollTimeline - targetScrollTimeline) < 0.001) {
-      scrollTimeline = targetScrollTimeline;
-    }
-    scrollTimeline = constrain(scrollTimeline, 0, maxIndice);
+  // Troviamo l'indice e l'anno attualmente al centro
+  let indiceCentrale = constrain(round(posizioneScrollTimeline), 0, maxIndice);
+  let annoAttivo = anniDisponibili[indiceCentrale];
 
-    // Troviamo l'indice e l'anno attualmente al centro
-    let indiceCentrale = constrain(round(scrollTimeline), 0, maxIndice);
-    let annoAttivo = anniDisponibili[indiceCentrale];
+  // Aggiorniamo i conteggi del tempio solo quando cambia davvero l'anno attivo
+  if (annoAttivo !== undefined && annoAttivo !== annoSelezionato) {
+    annoSelezionato = annoAttivo;
+    aggiornaDatiPerAnno(annoSelezionato);
+  }
 
-    // Aggiorniamo i conteggi del tempio solo quando cambia davvero l'anno attivo
-    if (annoAttivo !== annoSelezionato) {
-      annoSelezionato = annoAttivo;
-      aggiornaDatiPerAnno(annoSelezionato);
-    }
+  // Disegniamo la linea orizzontale principale
+  stileStroke('suggerimento');
+  strokeWeight(1.2);
+  line(xSinistra, yLinea, xDestra, yLinea);
 
-    // Disegniamo la linea orizzontale principale
-    let colLinea = color(coloreTempioChiaro);
-    colLinea.setAlpha(150);
-    stroke(colLinea);
-    strokeWeight(1.2);
-    line(xSinistra, yLinea, xDestra, yLinea);
+  // Disegniamo i numeri degli anni lungo la linea
+  // La distanza tra un anno e l'altro dipende dalla larghezza del tempio, così su schermi grandi gli anni sono più distanziati e su schermi piccoli più vicini
+  let passoPx = max(58, larghezzaTempio * 0.072);
+  textAlign(CENTER, CENTER);
 
-    // Ritagliamo l'area dei numeri così gli anni che escono ai lati non invadono il resto
-    drawingContext.save();
-    drawingContext.beginPath();
-    drawingContext.rect(xSinistra - 16, yNumeri - 26, larghezzaLinea + 32, 46);
-    drawingContext.clip();
+  for (let i = 0; i < anniDisponibili.length; i++) {
+    let anno = anniDisponibili[i];
+    let xAnno = xCentro + (i - posizioneScrollTimeline) * passoPx;
 
-    // Distanza in pixel tra un anno e il successivo
-    let passoPx = max(58, larghezzaTempio * 0.072);
-    textAlign(CENTER, CENTER);
-
-    for (let i = 0; i < anniDisponibili.length; i++) {
-      let anno = anniDisponibili[i];
-
-      // Calcoliamo dove si trova questo anno rispetto al centro della timeline
-      let xAnno = xCentro + (i - scrollTimeline) * passoPx;
-
-      // Saltiamo gli anni troppo lontani fuori schermo per risparmiare disegno
-      if (xAnno < xSinistra - 50 || xAnno > xDestra + 50) continue;
-
-      let distanzaDalCentro = abs(i - scrollTimeline);
-      let attivo = i === indiceCentrale && distanzaDalCentro < 0.55;
-
-      // Gli anni vicini al centro sono più visibili, quelli lontani sfumano
-      let alphaAnno = constrain(map(distanzaDalCentro, 0, 5, 255, 40), 25, 255);
-
-      let colAnno = color(attivo ? '#FFFFFF' : coloreTempioChiaro);
-      colAnno.setAlpha(alphaAnno);
-
-      noStroke();
-      textFont(attivo ? fontFuturaDemi : fontFuturaLight);
-      textSize(attivo ? max(15, larghezzaTempio * 0.016) : max(12, larghezzaTempio * 0.012));
-      fill(colAnno);
-      text(anno, xAnno, yNumeri);
+    // Salta gli anni che escono dai lati della timeline
+    if (xAnno < xSinistra || xAnno > xDestra) {
+      continue;
     }
 
-    drawingContext.restore();
+    let distanzaDalCentro = abs(i - posizioneScrollTimeline);
+    let attivo = i === indiceCentrale && distanzaDalCentro < 0.55;
 
-    // Piccola tacca bianca sotto la linea al centro per indicare l'anno selezionato
-    let colIndicatore = color('#FFFFFF');
-    colIndicatore.setAlpha(210);
-    stroke(colIndicatore);
-    strokeWeight(1.5);
-    line(xCentro - 12, yLinea, xCentro + 12, yLinea);
+    // Gli anni vicini al centro sono più visibili, quelli lontani sfumano
+    let alphaAnno = constrain(map(distanzaDalCentro, 0, 5, 255, 40), 25, 255);
+
+    let colAnno = color('#FFFFFF');
+    colAnno.setAlpha(alphaAnno);
+
+    noStroke();
+    textFont(attivo ? fontFuturaDemi : fontFuturaLight);
+    textSize(attivo ? max(15, larghezzaTempio * 0.016) : max(12, larghezzaTempio * 0.012));
+    fill(colAnno);
+    text(anno, xAnno, yNumeri);
+  }
+
+  // Piccola tacca bianca sotto la linea al centro per indicare l'anno selezionato
+  let colIndicatore = color('#FFFFFF');
+  colIndicatore.setAlpha(210);
+  stroke(colIndicatore);
+  strokeWeight(1.5);
+  line(xCentro - 12, yLinea, xCentro + 12, yLinea);
+
   pop();
 }
 
 function mousePressed() {
-  // 1. Se premi dentro la fascia ampia della timeline, inizi il trascinamento orizzontale
-  if (timelineBounds && timelineBounds.sopraTimeline) {
-    trascinandoTimeline = true;
-    ultimoMouseXTimeline = mouseX;
-    if (targetScrollTimeline === null) {
-      targetScrollTimeline = scrollTimeline;
-    }
-    return;
-  }
-
-  // 2. Altrimenti, se sei sopra una colonna del tempio, apri la vista meso della regione
+  // Se clicchi su una colonna, apre la vista meso della regione
   if (areaHover !== -1) {
     let codiceScelto = datiMacro[areaHover].code;
     window.location.href = 'meso.html?area=' + encodeURIComponent(codiceScelto);
   }
 }
 
-function mouseDragged() {
-  // Sposta il bersaglio degli anni in base a quanti pixel hai trascinato orizzontalmente
-  if (trascinandoTimeline && anniDisponibili.length > 1) {
-    let deltaX = mouseX - ultimoMouseXTimeline;
-    ultimoMouseXTimeline = mouseX;
-
-    let passoPx = max(58, (larghezzaTempio || 1000) * 0.072);
-    let maxIndice = anniDisponibili.length - 1;
-
-    if (targetScrollTimeline === null) {
-      targetScrollTimeline = scrollTimeline;
-    }
-
-    // Trascinare a destra riduce l'indice (anni precedenti), a sinistra lo aumenta (anni recenti)
-    targetScrollTimeline = constrain(targetScrollTimeline - deltaX / passoPx, 0, maxIndice);
-    scrollTimeline = targetScrollTimeline;
-  }
-}
-
-function mouseReleased() {
-  // Rilascia il trascinamento; nel prossimo draw() l'anno si allineerà dolcemente
-  trascinandoTimeline = false;
-}
-
 function mouseWheel(event) {
-  // Se usi la rotellina o il trackpad sull'area della timeline, sposti gli anni
-  if (timelineBounds && timelineBounds.sopraTimeline && anniDisponibili.length > 1) {
+  // Scorre di un anno alla volta con rotellina o trackpad quando sei sulla timeline
+  if (
+    anniDisponibili.length > 1 &&
+    areaSensibileTimeline &&
+    areaSensibileTimeline.seiSopraTimeline
+  ) {
     let maxIndice = anniDisponibili.length - 1;
-    if (targetScrollTimeline === null) {
-      targetScrollTimeline = scrollTimeline;
+    let attuale = targetScrollTimeline ?? posizioneScrollTimeline;
+    let delta = abs(event.deltaX) > abs(event.deltaY) ? event.deltaX : event.deltaY;
+
+    if (delta > 0) {
+      targetScrollTimeline = constrain(attuale + 1, 0, maxIndice);
+    } else if (delta < 0) {
+      targetScrollTimeline = constrain(attuale - 1, 0, maxIndice);
     }
 
-    // Supporta sia rotelline a scatti sia scorrimento leggero da trackpad
-    let direzione = Math.sign(event.delta);
-    let passo = constrain(abs(event.delta) / 50, 0.35, 2.2) * direzione;
-
-    targetScrollTimeline = constrain(targetScrollTimeline + passo, 0, maxIndice);
-
-    // Blocca lo scroll verticale della pagina mentre regoli l'anno
     return false;
   }
 }
@@ -659,11 +654,11 @@ function disegnaColonna (larghezzaColonna, altezzaColonne, altezzaDisponibile, d
 
           let indiceSpazio = indiciSpaziCentrali[b];
           let xBarra = m.xInizioFusto + indiceSpazio * m.spazioTraLinee + 1.5;
-          let yBaseBarra = m.yBotFusto + 1 - hBarra;
+          let yBaseBarra = m.yBottomFusto + 1 - hBarra;
 
           // La barra totale va sempre da yBaseBarra a yFondoTotale
           let yCimaTotale = yBaseBarra;
-          let yFondoTotale = m.yBotFusto + 1;
+          let yFondoTotale = m.yBottomFusto + 1;
 
           let barraSottoMouse = false;
           if (

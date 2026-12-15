@@ -582,7 +582,7 @@ function stileMetricheColonna(larghezzaColonna, altezzaDisponibile) {
   let yCollarino = yFineCorpo + spazioStacco;
 
   let yTopFusto = yCollarino + hCollarino + 1;
-  let yBotFusto = yFineFusto + 3;
+  let yBottomFusto = yFineFusto + 3;
   let larghezzaFusto = larghezzaColonna / 2;
 
   return {
@@ -594,8 +594,8 @@ function stileMetricheColonna(larghezzaColonna, altezzaDisponibile) {
     yInizioFusto,
     yFineFusto,
     yTopFusto,
-    yBotFusto,
-    altezzaFusto: max(10, yBotFusto - yTopFusto),
+    yBottomFusto,
+    altezzaFusto: max(10, yBottomFusto - yTopFusto),
     larghezzaFusto,
     xInizioFusto: -larghezzaFusto / 2,
     spazioTraLinee: larghezzaFusto / 5
@@ -710,7 +710,7 @@ function stileColonna(larghezzaColonna, altezzaDisponibile, opzioni = {}) {
   // Eventuale riempimento interno al fusto 
   let fustoFill = opzioni.fustoFill;
   if (fustoFill) {
-    let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
+    let ySplit = m.yBottomFusto - fustoFill.altezzaRossa;
     if (ySplit > m.yTopFusto) {
       fill(fustoFill.coloreLeggero);
       rect(m.xInizioFusto, m.yTopFusto, m.larghezzaFusto, ySplit - m.yTopFusto);
@@ -727,17 +727,17 @@ function stileColonna(larghezzaColonna, altezzaDisponibile, opzioni = {}) {
   for (let j = 0; j < 6; j++) {
     let xLinea = m.xInizioFusto + j * m.spazioTraLinee;
     if (fustoFill && fustoFill.altezzaRossa > 0.5) {
-      let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
+      let ySplit = m.yBottomFusto - fustoFill.altezzaRossa;
       stroke(colTempio);
       line(xLinea, m.yTopFusto, xLinea, ySplit);
 
       let colIncisione = color(STILE.colori.sfondo);
       colIncisione.setAlpha(alpha * 0.42);
       stroke(colIncisione);
-      line(xLinea, ySplit, xLinea, m.yBotFusto);
+      line(xLinea, ySplit, xLinea, m.yBottomFusto);
     } else {
       stroke(colTempio);
-      line(xLinea, m.yTopFusto, xLinea, m.yBotFusto);
+      line(xLinea, m.yTopFusto, xLinea, m.yBottomFusto);
     }
   }
 
