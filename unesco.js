@@ -1,9 +1,18 @@
 // info.js — usa la navbar HTML di style.js (includere style.js prima di questo file)
 const LARGHEZZA_PAGINA = 7072;
-let altezzaPaginaCorrente = 16000;
+let altezzaPaginaCorrente = 16000 - (1971 - 1207);
 const SPAZIO_CAPOVERSI = 60;
 const SPAZIO_TRA_BOX = 460;
 const FONT_SIZE_TESTO = 120;
+// Spazio uniforme (come tra un box e il titolino della sezione successiva):
+// navbar -> titolo, titolo -> sottotitolo, sottotitolo -> titolino "01"
+const GAP_INTESTAZIONE = 242;
+const ASCENT_RATIO = 0.85; // distanza top glifo -> linea di base, in frazione del font size
+const Y_TITOLO = GAP_INTESTAZIONE;
+const Y_SOTTOTITOLO = Math.round(Y_TITOLO + 300 * ASCENT_RATIO + GAP_INTESTAZIONE - 0.075 * 120);
+const Y_FINE_SOTTOTITOLO = Y_SOTTOTITOLO + 0.075 * 120 + 120 * ASCENT_RATIO + 120 * 1.15;
+const Y_TITOLINO_01 = Math.round(Y_FINE_SOTTOTITOLO + GAP_INTESTAZIONE - 0.075 * 180);
+const SHIFT_SU_CONTENUTO = 1971 - Y_TITOLINO_01; // di quanto salgono sezioni, titolini e icone
 const LEADING_TESTO = FONT_SIZE_TESTO * 1.15;
 
 const INFO_COLORI = {
@@ -176,21 +185,21 @@ function ricalcolaLayout() {
 
     if (fineBoxPrecedente !== null) {
       const yMinimo = fineBoxPrecedente + SPAZIO_TRA_BOX;
-      if (r.y + offsetY < yMinimo) offsetY += yMinimo - (r.y + offsetY);
+      if (r.y - SHIFT_SU_CONTENUTO + offsetY < yMinimo) offsetY += yMinimo - (r.y - SHIFT_SU_CONTENUTO + offsetY);
     }
 
-    const yBox = r.y + offsetY;
+    const yBox = r.y - SHIFT_SU_CONTENUTO + offsetY;
     riquadri.push({ x: r.x, y: yBox, w: r.w, h: altBox });
     paragrafi.push({ x: xTesto, y: yBox + r.padTop + mezzaInterlinea(FONT_SIZE_TESTO), w: wTesto, parti });
     offsetSezione[i] = offsetY;
     fineBoxPrecedente = yBox + altBox;
   });
 
-  titoletti = TITOLETTI_BASE.map(t => ({ ...t, y: t.y + (offsetSezione[t.sezioneIndex] || 0) }));
-  icone = ICONE_BASE.map(ic => ({ ...ic, y: ic.y + (offsetSezione[ic.sezioneIndex] || 0) }));
+  titoletti = TITOLETTI_BASE.map(t => ({ ...t, y: t.y - SHIFT_SU_CONTENUTO + (offsetSezione[t.sezioneIndex] || 0) }));
+  icone = ICONE_BASE.map(ic => ({ ...ic, y: ic.y - SHIFT_SU_CONTENUTO + (offsetSezione[ic.sezioneIndex] || 0) }));
 
   const fineContenuto = Math.max(riquadri.at(-1)?.y + riquadri.at(-1)?.h || 0, icone.at(-1)?.y + icone.at(-1)?.h || 0);
-  altezzaPaginaCorrente = Math.max(16000, fineContenuto + 380);
+  altezzaPaginaCorrente = Math.max(16000 - SHIFT_SU_CONTENUTO, fineContenuto + 380);
 }
 
 function disegnaIntestazione() {
@@ -200,11 +209,11 @@ function disegnaIntestazione() {
   textAlign(LEFT, TOP);
   textSize(300);
   textLeading(300);
-  text('Project Information & Methodology', 599, 470);
+  text('Project Information & Methodology', 599, Y_TITOLO);
   textFont(fontTesto());
   textSize(120);
   textLeading(LEADING_TESTO);
-  text('Behind the visual architecture.\nWhy this dataset matters, how the data were processed, and how to read each scale of the project.', 599, 1042 + mezzaInterlinea(120));
+  text('Behind the visual architecture.\nWhy this dataset matters, how the data were processed, and how to read each scale of the project.', 599, Y_SOTTOTITOLO + mezzaInterlinea(120));
 }
 
 function disegnaRiquadri() {
