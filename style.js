@@ -145,8 +145,8 @@ const STILE = {
     .navbar a.attivo { color: var(--testo); }
     .navbar a.destra { margin-left: auto; }
 
-    /* ---------- PAGINA MICRO ---------- */
-    /* Sfondo blu notte e testo crema come nel resto del sito */
+   
+    
     .pagina-micro body {
       overflow: hidden;
       background-color: var(--sfondo);
@@ -154,7 +154,7 @@ const STILE = {
       font-family: 'Futura', sans-serif;
     }
 
-    /* Tutti i riquadri della scheda vengono posizionati tramite coordinate JS */
+
     #contenitore-principale { position: relative; }
 
     #colonna-sinistra,
@@ -169,7 +169,7 @@ const STILE = {
       position: absolute;
     }
 
-    /* Riquadri arrotondati per foto e mappa a sinistra */
+  
     #box-immagine,
     #box-mappa {
       border-radius: 10px;
@@ -188,7 +188,7 @@ const STILE = {
       font-size: 10px;
     }
 
-    /* Bottone pillola "<- BACK TO ..." */
+    
     #barra-ritorno { margin-bottom: 12px; }
 
     #btn-back-meso {
@@ -311,14 +311,14 @@ const STILE = {
   tag.textContent = css;
   document.head.appendChild(tag);
 
-  // Evidenzia nella navbar il link della pagina corrente
+  
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.navbar a').forEach(function (a) {
       if (a.getAttribute('href') === file) a.classList.add('attivo');
     });
   });
 
-  // Fa partire subito il download dei font CSS (usati dalla Micro)
+  // Fa partire subito il download dei font CSS 
   if (document.fonts) {
     document.fonts.load("400 16px futura-pt");
     document.fonts.load("700 16px futura-pt");
@@ -326,13 +326,12 @@ const STILE = {
 })();
 
 
-// ---------------------------------------------------------------------
-// 3. FUNZIONI PER GLI SKETCH p5.js
-// ---------------------------------------------------------------------
+
+// SKETCH p5.js
+
 
 // Carica tutti i font in STILE.font. Da usare dentro setup():
-// await caricaFontStile();
-// textFont(STILE.font.urbanic);
+
 async function caricaFontStile() {
   for (const nome in STILE.fileFont) {
     if (!STILE.font[nome]) {
@@ -343,7 +342,7 @@ async function caricaFontStile() {
 }
 
 // Restituisce un p5.Color dalla palette, con alpha opzionale (0-255)
-// stileColore('pericolo', 120)
+
 function stileColore(nome, alpha) {
   const valore = STILE.colori[nome];
   const c = Array.isArray(valore) ? color(...valore) : color(valore);
@@ -355,7 +354,6 @@ function stileFill(nome, alpha)   { fill(stileColore(nome, alpha)); }
 function stileStroke(nome, alpha) { stroke(stileColore(nome, alpha)); }
 
 // Imposta font e dimensione insieme: stileFont('demi', 'sopratitolo')
-// dimensione può essere un numero o una chiave di STILE.testo
 function stileFont(nome, dimensione) {
   const f = STILE.font[nome];
   textFont(f || (nome === 'urbanic' ? 'Urbanic' : 'Futura'));
@@ -364,14 +362,14 @@ function stileFont(nome, dimensione) {
   }
 }
 
-// Altezza della navbar HTML (per dimensionare il canvas sotto di essa)
+// Altezza della navbar HTML 
 function stileAltezzaNav() {
   const nav = document.querySelector('nav, header');
   return nav ? nav.offsetHeight : 0;
 }
 
-// Titolo di pagina: sopratitolo piccolo + titolo grande in Urbanic
-// stileTitoloPagina('UNESCO WORLD HERITAGE', 'AFRICA');
+// Titolo di pagina
+
 function stileTitoloPagina(sopratitolo, titolo, x, y, coloreTitolo) {
   x = x ?? STILE.misure.margineX;
   y = y ?? STILE.misure.margineY;
@@ -387,7 +385,6 @@ function stileTitoloPagina(sopratitolo, titolo, x, y, coloreTitolo) {
   pop();
 }
 
-// Riquadro trasparente con bordo chiaro (legende, box informativi)
 function stilePannello(x, y, w, h, raggio) {
   push();
   fill(...STILE.colori.pannello);
@@ -397,7 +394,7 @@ function stilePannello(x, y, w, h, raggio) {
   pop();
 }
 
-// Sfondo scuro dei tooltip, con bordo crema leggero
+
 function stileTooltip(x, y, w, h, raggio) {
   push();
   fill(...STILE.colori.tooltip);
@@ -417,7 +414,7 @@ function stileDivisore(x1, y, x2) {
 }
 
 // Voce di legenda: quadratino colorato + etichetta. Restituisce la larghezza occupata
-// x += stileVoceLegenda(x, y, 'culturale', 'Cultural sites') + 18;
+
 function stileVoceLegenda(x, y, nomeColore, etichetta) {
   const m = STILE.misure;
   push();
@@ -434,7 +431,7 @@ function stileVoceLegenda(x, y, nomeColore, etichetta) {
   return larghezza;
 }
 
-// Pulsante a pillola (stesso stile di "SKIP INTRO" / "EXPLORE MORE")
+// Pulsante a pillola 
 function stilePulsante(x, y, w, h, testo, hover, alpha) {
   alpha = alpha ?? 255;
   push();
@@ -450,17 +447,17 @@ function stilePulsante(x, y, w, h, testo, hover, alpha) {
   pop();
 }
 
-// true se il mouse è dentro il rettangolo {x, y, w, h}
+// true se il mouse è dentro il rettangolo 
 function stileMouseSopra(r) {
   return mouseX >= r.x && mouseX <= r.x + r.w && mouseY >= r.y && mouseY <= r.y + r.h;
 }
 
 
-// =====================================================================
-// ARCHITETTURA TEMPIO CONDIVISA (usata da Intro e Macro)
-// =====================================================================
 
-// Calcola tutte le coordinate del tempio dato (x, y) e la larghezza
+// ARCHITETTURA TEMPIO 
+
+
+
 function stileMetricheTempio(xInizio, yInizio, larghezzaTempio, numColonne = 5) {
   let altezzaTempio = larghezzaTempio / (1300 / 800);
   let altezzaFrontone = altezzaTempio * 0.25;
@@ -497,7 +494,6 @@ function stileMetricheTempio(xInizio, yInizio, larghezzaTempio, numColonne = 5) 
   };
 }
 
-// Calcola le quote interne della singola colonna (usate da colonna, scala sinistra e barre)
 function stileMetricheColonna(larghezzaColonna, altezzaDisponibile) {
   let altezzaTotale = max(80, altezzaDisponibile);
   let altezzaCapitello = altezzaTotale * 0.105;
@@ -539,7 +535,7 @@ function stileMetricheColonna(larghezzaColonna, altezzaDisponibile) {
   };
 }
 
-// 1. FRONTONE
+// FRONTONE
 function stileFrontone(xInizio, yInizio, larghezzaTempio, altezzaFrontone, opzioni = {}) {
   let colBase = color(opzioni.colore || STILE.colori.tempio);
   let alpha = opzioni.alpha ?? 255;
@@ -579,7 +575,7 @@ function stileFrontone(xInizio, yInizio, larghezzaTempio, altezzaFrontone, opzio
   pop();
 }
 
-// 2. BASE DEL TEMPIO
+// BASE DEL TEMPIO
 function stileBaseTempio(xInizio, yInizioBase, larghezzaTempio, spessoreBase, opzioni = {}) {
   let colBase = color(opzioni.colore || STILE.colori.tempio);
   colBase.setAlpha(opzioni.alpha ?? 255);
@@ -644,7 +640,7 @@ function stileColonna(larghezzaColonna, altezzaDisponibile, opzioni = {}) {
   let yCollarino = yFineCorpo + m.spazioStacco;
   rect(-wCollarino / 2, yCollarino, wCollarino, hCollarino);
 
-  // Eventuale riempimento interno al fusto (stacked bar Intro)
+  // Eventuale riempimento interno al fusto 
   let fustoFill = opzioni.fustoFill;
   if (fustoFill) {
     let ySplit = m.yBotFusto - fustoFill.altezzaRossa;
@@ -658,7 +654,7 @@ function stileColonna(larghezzaColonna, altezzaDisponibile, opzioni = {}) {
     }
   }
 
-  // Fusto (6 scanalature)
+  // Fusto 
   strokeWeight(max(1.5, larghezzaColonna * 0.01875));
   strokeCap(SQUARE);
   for (let j = 0; j < 6; j++) {
@@ -702,7 +698,7 @@ function stileColonna(larghezzaColonna, altezzaDisponibile, opzioni = {}) {
   pop();
 }
 
-// 4. TEMPIO COMPLETO (frontone + 5 colonne + base)
+// 4. TEMPIO COMPLETO 
 function stileTempio(xInizio, yInizio, larghezzaTempio, opzioni = {}) {
   let t = stileMetricheTempio(xInizio, yInizio, larghezzaTempio, 5);
   stileFrontone(xInizio, yInizio, larghezzaTempio, t.altezzaFrontone, opzioni);
