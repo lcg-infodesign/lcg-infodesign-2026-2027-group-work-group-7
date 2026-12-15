@@ -365,23 +365,6 @@ function disegnaScalaSinistra (xInizioTempio, yInizioColonne, larghezzaTempio, a
     for (let val of steps) {
         // Converte il valore numerico val nella corrispondente altezza in pixel lungo il fusto della colonna
         let yStep = yBaseBarre - map(val, 0, valoreMax, 0, m.altezzaFusto);
-    
-      // La linea parte poco prima del tempio e arriva fino al suo bordo destro
-      let xInizioLinea = xInizioTempio - sporgenzaSinistra;
-      let xFineLinea = xInizioTempio + larghezzaTempio;
-      let xBordoDestroTesto = xInizioLinea - gapTestoLinea;
-
-      if (xBordoDestroTesto - larghezzaNumero >= 12) {
-        let colTratto = color(coloreTesto);
-        colTratto.setAlpha(120); // leggera sullo sfondo per non disturbare le barre
-
-        let colTesto = color(coloreTesto);
-        colTesto.setAlpha(235);
-
-        for (let s = 0; s < steps.length; s++) {
-          let val = steps[s];
-          let hStep = map(val, 0, valoreMax, 0, altezzaMaxBarre);
-          let yStep = yZeroSchermo - hStep;
 
         // Linea orizzontale su tutta la larghezza del tempio
           stileStroke('suggerimento');
@@ -396,8 +379,6 @@ function disegnaScalaSinistra (xInizioTempio, yInizioColonne, larghezzaTempio, a
           stileFill('suggerimento');
           text(val, xDistanzaTestoLinea, yStep);
         }
-      }
-    }
   pop();
 }
 
@@ -415,22 +396,19 @@ function disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio) {
   areaSensibileTimeline = null;
   let maxIndice = anniDisponibili.length - 1;
 
-    // Allineiamo la larghezza della timeline alla scala a sinistra fino al bordo destro del tempio
+    // Posizionamento della timeline nello schermo
     let xSinistra = xInizioTempio;
     let xDestra = xInizioTempio + larghezzaTempio;
-    let larghezzaLinea = max(120, xDestra - xSinistra);
+    let larghezzaLinea = xDestra - xSinistra;
     let xCentro = (xSinistra + xDestra) / 2;
-
-    // Posizione verticale della linea e dei numeri degli anni sotto la base del tempio
-    let yLinea = yFineBase + 46;
+    let yLinea = yFineBase + 50;
+    let yNumeri = yLinea - 15;
 
     //Allinea il bottone per tornare alla intro con la linea del tempo
     let btnIntro = document.querySelector('.bottom-left-link');
     if (btnIntro) {
       btnIntro.style.top = (yLinea - btnIntro.offsetHeight / 2) + 'px';
     }
-
-    let yNumeri = yLinea - 14;
 
   // Area sensibile allo scrolling più ampia
   let seiSopraTimeline =
@@ -478,6 +456,8 @@ function disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio) {
   strokeWeight(1.2);
   line(xSinistra, yLinea, xDestra, yLinea);
 
+  // FINO A QUI SISTEMATO CODICE TIMELINE!!!
+
   // Disegniamo i numeri degli anni lungo la linea
   // La distanza tra un anno e l'altro dipende dalla larghezza del tempio, così su schermi grandi gli anni sono più distanziati e su schermi piccoli più vicini
   let passoPx = max(58, larghezzaTempio * 0.072);
@@ -519,11 +499,56 @@ function disegnaTimelineBasso(xInizioTempio, yFineBase, larghezzaTempio) {
 }
 
 function mousePressed() {
-  // Se clicchi su una colonna, apre la vista meso della regione
+  // Se premi sull'area della timeline, inizi il trascinamento orizzontale
+  if (
+    anniDisponibili.length > 1 &&
+    areaSensibileTimeline &&
+    areaSensibileTimeline.seiSopraTimeline
+  ) {
+    staiTrascinandoTimeline = true;
+    ultimoMouseXTimeline = mouseX;
+
+    let maxIndice = anniDisponibili.length - 1;
+    let xCentroLinea = (areaSensibileTimeline.xSinistra + areaSensibileTimeline.xDestra) / 2;
+    let attuale = round(targetScrollTimeline ?? posizioneScrollTimeline);
+
+    // Se clicchi a sinistra o a destra del centro, sposta anche di un anno
+    if (mouseX < xCentroLinea - 20) {
+      targetScrollTimeline = constrain(attuale - 1, 0, maxIndice);
+    } else if (mouseX > xCentroLinea + 20) {
+      targetScrollTimeline = constrain(attuale + 1, 0, maxIndice);
+    }
+
+    return false;
+  }
+
+  // Altrimenti, se sei sopra una colonna del tempio, apri la vista meso della regione
   if (areaHover !== -1) {
     let codiceScelto = datiMacro[areaHover].code;
     window.location.href = 'meso.html?area=' + encodeURIComponent(codiceScelto);
   }
+}
+
+function mouseDragged() {
+  // Scorre in orizzontale usando solo mouseX (nessun delta)
+  if (!staiTrascinandoTimeline || anniDisponibili.length <= 1) {
+    return;
+  }
+
+  let spostamentoX = mouseX - ultimoMouseXTimeline;
+  ultimoMouseXTimeline = mouseX;
+
+  let maxIndice = anniDisponibili.length - 1;
+  let attuale = targetScrollTimeline ?? posizioneScrollTimeline;
+
+  // Trascinare a destra va indietro negli anni, a sinistra va avanti
+  targetScrollTimeline = constrain(attuale - spostamentoX * 0.03, 0, maxIndice);
+  return false;
+}
+
+function mouseReleased() {
+  // Rilascia il trascinamento; in draw() si aggancerà all'anno intero più vicino
+  staiTrascinandoTimeline = false;
 }
 
 function mouseWheel(event) {
